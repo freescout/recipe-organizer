@@ -1,3 +1,4 @@
+import { Recipe, RecipeInput } from "@/types";
 import axios from "axios";
 // Single source of truth for API URL
 const getApiUrl = () => {
@@ -50,6 +51,12 @@ export const getAllRecipes = async () => {
 export const getMyRecipes = async () => {
   const res = await api.get("/recipes");
   return Array.isArray(res.data) ? res.data : [];
+};
+
+// Create a recipe for the logged-in user
+export const createRecipe = async (data: RecipeInput): Promise<Recipe> => {
+  const res = await api.post("/recipes", data);
+  return res.data;
 };
 
 // Get recipe by slug

@@ -21,3 +21,9 @@ export interface Recipe {
   createdAt?: string;
   updatedAt?: string;
 }
+
+// What the client sends when creating or updating a recipe
+export type RecipeInput = Omit<
+  Recipe,
+  "_id" | "slug" | "user" | "createdAt" | "updatedAt"
+>;
