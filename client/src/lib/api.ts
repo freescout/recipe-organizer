@@ -24,6 +24,17 @@ export const api = axios.create({
   },
 });
 
+// Attach the JWT to every request made from the browser
+api.interceptors.request.use((config) => {
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+});
+
 // Get all public recipes
 export const getAllRecipes = async () => {
   try {
