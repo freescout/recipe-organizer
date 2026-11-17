@@ -46,6 +46,12 @@ export const getAllRecipes = async () => {
   }
 };
 
+// Get the logged-in user's recipes (public and private)
+export const getMyRecipes = async () => {
+  const res = await api.get("/recipes");
+  return Array.isArray(res.data) ? res.data : [];
+};
+
 // Get recipe by slug
 export const getRecipeBySlug = async (slug: string) => {
   try {

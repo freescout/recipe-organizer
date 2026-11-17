@@ -1,26 +1,32 @@
-// app/page.tsx
+"use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import RecipeGrid from "./components/RecipeGrid";
 
-export default function Home() {
+export default function MyRecipesPage() {
+  const { user, ready } = useAuth();
+  const router = useRouter();
+
+  // Once we know the auth state, send logged-out visitors to the login page
+  useEffect(() => {
+    if (ready && !user) {
+      router.replace("/login");
+    }
+  }, [ready, user, router]);
+
+  // Render nothing while checking, or while the redirect happens
+  if (!ready || !user) return null;
+
   return (
-    <>
-      <main className="mx-auto max-w-6xl px-4">
-        <section className="pt-4 pb-3 text-center">
-          <h2 className="text-2xl md:text-3xl font-medium text-gray-800 leading-tight">
-            Simple, wholesome recipes
-          </h2>
+    <main className="max-w-6xl mx-auto px-4 py-10">
+      <h1 className="text-3xl font-serif text-gray-900 mb-8">My Recipes</h1>
 
-          <p className="mt-1 text-gray-600 max-w-xl mx-auto">
-            Browse public recipes or sign in to save your favorites.
-          </p>
-        </section>
-
-        {/* Recipes */}
-        <section className="pb-16">
-          <RecipeGrid />
-        </section>
-      </main>
-    </>
+      <RecipeGrid
+        source="mine"
+        emptyMessage="You haven't created any recipes yet."
+      />
+    </main>
   );
 }
