@@ -21,8 +21,12 @@ export const WithInitialData: Story = {
     onSubmit: (data) => console.log(data),
     initialData: {
       title: "Sample Recipe",
-      ingredients: ["1 cup flour", "2 eggs"],
-      instructions: "Mix and bake.",
+      ingredients: [
+        { item: "flour", quantity: 1, unit: "cup" },
+        { item: "eggs", quantity: 2 },
+      ],
+      instructions: ["Mix the flour and eggs.", "Bake for 20 minutes."],
+      isPublic: false,
       prepTime: 10,
       cookTime: 20,
       servings: 2,

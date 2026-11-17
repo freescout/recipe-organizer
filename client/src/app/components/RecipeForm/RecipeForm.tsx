@@ -1,130 +1,261 @@
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
+import { RecipeInput } from "@/types";
 
+// Units accepted by the server (see server/src/models/Recipe.ts)
+const UNITS = [
+  "tsp",
+  "tbsp",
+  "cup",
+  "cups",
+  "ml",
+  "l",
+  "fl oz",
+  "g",
+  "kg",
+  "oz",
+  "lb",
+  "mg",
+  "piece",
+  "pieces",
+  "whole",
+  "clove",
+  "cloves",
+  "pinch",
+  "dash",
+];
+
+// The shape of the form while the user is typing.
+// It differs a bit from RecipeInput: instructions are one text block,
+// and empty number inputs come back as NaN.
 type RecipeFormValues = {
   title: string;
-  ingredients: string[];
-  ingredientInput?: string;
-  instructions: string;
+  ingredients: { item: string; quantity?: number; unit?: string }[];
+  instructions: string; // one step per line
   prepTime: number;
   cookTime: number;
   servings: number;
+  isPublic: boolean;
   tags: string[];
   tagInput?: string;
 };
 
 type RecipeFormProps = {
-  onSubmit: (
-    data: Omit<RecipeFormValues, "IngredientInput" | "tagInput">
-  ) => void;
-  initialData?: Partial<Omit<RecipeFormValues, "IngredientInput" | "tagInput">>;
+  onSubmit: (data: RecipeInput) => void | Promise<void>;
+  initialData?: Partial<RecipeInput>;
 };
 
 export default function RecipeForm({
   onSubmit,
   initialData = {},
 }: RecipeFormProps) {
-  const { register, handleSubmit, watch, setValue, getValues } =
+  const { register, control, handleSubmit, watch, setValue, getValues } =
     useForm<RecipeFormValues>({
       defaultValues: {
-        ...initialData,
-        ingredients: initialData.ingredients || [],
-        tags: initialData.tags || [],
-        ingredientInput: "",
+        title: initialData.title ?? "",
+        ingredients: initialData.ingredients?.length
+          ? initialData.ingredients
+          : [{ item: "", unit: "" }],
+        instructions: (initialData.instructions ?? []).join("\n"),
+        prepTime: initialData.prepTime,
+        cookTime: initialData.cookTime,
+        servings: initialData.servings,
+        isPublic: initialData.isPublic ?? false,
+        tags: initialData.tags ?? [],
         tagInput: "",
       },
     });
 
-  const addItem = (
-    field: "ingredients" | "tags",
-    inputField: "ingredientInput" | "tagInput"
-  ) => {
-    const items = getValues(field);
-    const input = (getValues(inputField) ?? "").trim();
+  // One row per ingredient, which the user can add or remove
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "ingredients",
+  });
+
+  const addTag = () => {
+    const input = (getValues("tagInput") ?? "").trim();
     if (!input) return;
-    setValue(field, [...items, input]);
-    setValue(inputField, "");
+    setValue("tags", [...getValues("tags"), input]);
+    setValue("tagInput", "");
   };
 
-  const values = watch();
+  const tags = watch("tags");
 
+  // Convert the form values into what the API expects
   const submitHandler = (data: RecipeFormValues) => {
-    const { ingredientInput, tagInput, ...cleaned } = data;
-    void ingredientInput;
-    void tagInput;
-    onSubmit(cleaned);
+    const recipe: RecipeInput = {
+      title: data.title.trim(),
+      ingredients: data.ingredients
+        .filter((ing) => ing.item.trim() !== "")
+        .map((ing) => ({
+          item: ing.item.trim(),
+          quantity: Number.isNaN(ing.quantity) ? undefined : ing.quantity,
+          unit: ing.unit || undefined,
+        })),
+      instructions: data.instructions
+        .split("\n")
+        .map((step) => step.trim())
+        .filter((step) => step !== ""),
+      prepTime: data.prepTime,
+      cookTime: data.cookTime,
+      servings: data.servings,
+      isPublic: data.isPublic,
+      tags: data.tags,
+    };
+    return onSubmit(recipe);
   };
 
   return (
     <form onSubmit={handleSubmit(submitHandler)} className="space-y-4">
-      <input
-        {...register("title")}
-        className="w-full border p-2 rounded"
-        placeholder="Recipe title"
-      />
-
       <div>
-        <div className="flex gap-2 mb-2">
-          <input
-            {...register("ingredientInput")}
-            placeholder="Add ingredient"
-            className="border p-2 flex-1 rounded"
-          />
-          <button
-            type="button"
-            onClick={() => addItem("ingredients", "ingredientInput")}
-            className="bg-blue-500 text-white px-4 rounded"
-          >
-            Add
-          </button>
-        </div>
-        <ul className="text-sm list-disc list-inside">
-          {values.ingredients.map((i, idx) => (
-            <li key={idx}>{i}</li>
-          ))}
-        </ul>
+        <label htmlFor="title" className="block text-sm font-medium mb-1">
+          Title
+        </label>
+        <input
+          id="title"
+          {...register("title")}
+          className="w-full border p-2 rounded"
+          placeholder="e.g. Margherita pizza"
+        />
       </div>
 
-      <textarea
-        {...register("instructions")}
-        className="w-full border p-2 rounded h-32"
-        placeholder="Instructions"
-      />
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium mb-1">Ingredients</legend>
+        {fields.map((field, index) => (
+          <div key={field.id} className="flex gap-2">
+            <input
+              {...register(`ingredients.${index}.item`)}
+              aria-label={`Ingredient ${index + 1} name`}
+              placeholder="Ingredient"
+              className="border p-2 rounded flex-1"
+            />
+            <input
+              {...register(`ingredients.${index}.quantity`, {
+                valueAsNumber: true,
+              })}
+              aria-label={`Ingredient ${index + 1} quantity`}
+              type="number"
+              step="any"
+              min="0"
+              placeholder="Qty"
+              className="border p-2 rounded w-20"
+            />
+            <select
+              {...register(`ingredients.${index}.unit`)}
+              aria-label={`Ingredient ${index + 1} unit`}
+              className="border p-2 rounded"
+            >
+              <option value="">—</option>
+              {UNITS.map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => remove(index)}
+              disabled={fields.length === 1}
+              aria-label={`Remove ingredient ${index + 1}`}
+              title="Remove ingredient"
+              className="p-2 rounded text-gray-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-500"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => append({ item: "", unit: "" })}
+          className="bg-blue-500 text-white px-4 py-1 rounded"
+        >
+          Add ingredient
+        </button>
+      </fieldset>
+
+      <div>
+        <label
+          htmlFor="instructions"
+          className="block text-sm font-medium mb-1"
+        >
+          Instructions
+        </label>
+        <textarea
+          id="instructions"
+          {...register("instructions")}
+          className="w-full border p-2 rounded h-32"
+          placeholder="One step per line"
+        />
+      </div>
 
       <div className="grid grid-cols-3 gap-4">
-        <input
-          {...register("prepTime", { valueAsNumber: true })}
-          placeholder="Prep Time"
-          type="number"
-        />
-        <input
-          {...register("cookTime", { valueAsNumber: true })}
-          placeholder="Cook Time"
-          type="number"
-        />
-        <input
-          {...register("servings", { valueAsNumber: true })}
-          placeholder="Servings"
-          type="number"
-        />
+        <div>
+          <label htmlFor="prepTime" className="block text-sm font-medium mb-1">
+            Prep time (min)
+          </label>
+          <input
+            id="prepTime"
+            {...register("prepTime", { valueAsNumber: true })}
+            type="number"
+            min="0"
+            className="w-full border p-2 rounded"
+          />
+        </div>
+        <div>
+          <label htmlFor="cookTime" className="block text-sm font-medium mb-1">
+            Cook time (min)
+          </label>
+          <input
+            id="cookTime"
+            {...register("cookTime", { valueAsNumber: true })}
+            type="number"
+            min="0"
+            className="w-full border p-2 rounded"
+          />
+        </div>
+        <div>
+          <label htmlFor="servings" className="block text-sm font-medium mb-1">
+            Servings
+          </label>
+          <input
+            id="servings"
+            {...register("servings", { valueAsNumber: true })}
+            type="number"
+            min="1"
+            className="w-full border p-2 rounded"
+          />
+        </div>
       </div>
 
       <div>
+        <label htmlFor="tagInput" className="block text-sm font-medium mb-1">
+          Tags
+        </label>
         <div className="flex gap-2 mb-2">
           <input
+            id="tagInput"
             {...register("tagInput")}
-            placeholder="Add tag"
+            placeholder="e.g. vegetarian"
             className="border p-2 flex-1 rounded"
           />
           <button
             type="button"
-            onClick={() => addItem("tags", "tagInput")}
+            onClick={addTag}
             className="bg-green-500 text-white px-4 rounded"
           >
-            Add
+            Add tag
           </button>
         </div>
         <div className="flex gap-2 flex-wrap">
-          {values.tags.map((t, idx) => (
+          {tags.map((t, idx) => (
             <span
               key={idx}
               className="bg-amber-100 text-xs text-amber-800 px-2 py-1 rounded"
@@ -134,8 +265,13 @@ export default function RecipeForm({
           ))}
         </div>
       </div>
+      <label className="flex items-center gap-2">
+        <input type="checkbox" {...register("isPublic")} />
+        <span className="text-sm">Make this recipe public</span>
+      </label>
+
       <button type="submit" className="bg-black text-white px-6 py-2 rounded">
-        Submit
+        Save recipe
       </button>
     </form>
   );
