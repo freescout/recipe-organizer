@@ -1,20 +1,23 @@
+export interface Ingredient {
+  item: string;
+  quantity?: number;
+  unit?: string;
+  notes?: string;
+}
+
 export interface Recipe {
   _id: string;
   title: string;
-  description?: string;
-  imageUrl?: string;
-  tags?: string[];
-  ingredients: string[];
-  instructions: string;
-  steps: string[];
-  createdAt?: string;
-  updatedAt?: string;
+  ingredients: Ingredient[];
+  instructions: string[];
   prepTime: number;
   cookTime: number;
   servings: number;
+  isPublic: boolean;
+  tags?: string[];
+  imageUrl?: string;
   slug: string;
-  author?: {
-    name: string;
-    id: string;
-  };
+  user: string; // id of the owner
+  createdAt?: string;
+  updatedAt?: string;
 }

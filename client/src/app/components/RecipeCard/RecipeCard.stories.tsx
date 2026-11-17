@@ -15,23 +15,19 @@ export const Default: Story = {
     recipe: {
       _id: "1",
       title: "Creamy Garlic Chicken",
-      description: "",
       imageUrl:
         "https://www.budgetbytes.com/wp-content/uploads/2024/02/Creamy-Garlic-Chicken-Pan-500x500.jpg",
       tags: ["dinner", "easy"],
       ingredients: [],
-      instructions: "",
-      steps: [],
+      instructions: [],
       prepTime: 15,
       cookTime: 25,
       servings: 4,
       slug: "creamy-garlic-chicken",
-      author: {
-        name: "Test User",
-        id: "123",
-      },
+      isPublic: true,
       createdAt: "",
       updatedAt: "",
+      user: "user-1",
     },
   },
 };
