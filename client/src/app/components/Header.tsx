@@ -19,6 +19,12 @@ export default function Header() {
         <nav className={`flex items-center gap-3 ${ready ? "" : "invisible"}`}>
           {user ? (
             <>
+              <Link
+                href="/my-recipes"
+                className="px-4 py-1.5 text-sm text-gray-700 hover:text-gray-900 transition-colors"
+              >
+                My recipes
+              </Link>
               <span className="text-sm text-gray-600">Hi, {user.name}</span>
               <button
                 onClick={logout}
