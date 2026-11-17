@@ -18,6 +18,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     cookTime = 0,
     servings = 1,
     tags = [],
+    isPublic,
   } = recipe;
   const [imgError, setImgError] = useState(false);
 
@@ -25,18 +26,21 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     <Link href={`/recipes/${recipe.slug}`}>
       <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow">
         <div className="relative w-full aspect-[4/3]">
-          {imageUrl && (
-            <Image
-              src={imgError ? "/images/placeholder.jpg" : imageUrl}
-              alt={title}
-              fill
-              className="object-cover object-top"
-              sizes="(max-width: 768px) 100vw, 400px"
-              priority={false}
-              onError={() => setImgError(true)}
-            />
-          )}
+          <Image
+            src={!imageUrl || imgError ? "/images/placeholder.jpg" : imageUrl}
+            alt={title}
+            fill
+            className="object-cover object-top"
+            sizes="(max-width: 768px) 100vw, 400px"
+            priority={false}
+            onError={() => setImgError(true)}
+          />
           <FavoriteButton initialIsFavorited={false} />
+          {!isPublic && (
+            <span className="absolute top-3 left-3 px-2.5 py-1 text-xs font-medium rounded-full bg-gray-900/80 text-white">
+              Private
+            </span>
+          )}
         </div>
         <div className="p-4">
           <h2 className="text-lg font-medium text-gray-900 leading-snug">
