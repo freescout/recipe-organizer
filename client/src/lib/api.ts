@@ -59,6 +59,20 @@ export const createRecipe = async (data: RecipeInput): Promise<Recipe> => {
   return res.data;
 };
 
+// Upload an image for a recipe the user owns. Returns the new image URL.
+export const uploadRecipeImage = async (
+  id: string,
+  file: File,
+): Promise<string> => {
+  const formData = new FormData();
+  formData.append("image", file);
+
+  const res = await api.post(`/recipes/${id}/image`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data.imageUrl;
+};
+
 // Get recipe by slug
 export const getRecipeBySlug = async (slug: string) => {
   try {
