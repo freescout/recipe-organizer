@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { RecipeInput } from "@/types";
 
@@ -24,6 +25,9 @@ const UNITS = [
   "dash",
 ];
 
+// Same limit as the server (server/src/middlewares/upload.ts)
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+
 // The shape of the form while the user is typing.
 // It differs a bit from RecipeInput: instructions are one text block,
 // and empty number inputs come back as NaN.
@@ -40,7 +44,7 @@ type RecipeFormValues = {
 };
 
 type RecipeFormProps = {
-  onSubmit: (data: RecipeInput) => void | Promise<void>;
+  onSubmit: (data: RecipeInput, image?: File) => void | Promise<void>;
   initialData?: Partial<RecipeInput>;
 };
 
@@ -90,6 +94,54 @@ export default function RecipeForm({
     setValue("tagInput", "");
   };
 
+  // The photo is kept outside react-hook-form: it is a File, not text,
+  // and it is sent in a separate request after the recipe is created.
+  const [image, setImage] = useState<File | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Create a temporary local URL to preview the chosen file,
+  // and free it when the file changes or the form disappears
+  useEffect(() => {
+    if (!image) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(image);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [image]);
+
+  const clearImage = () => {
+    setImage(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setImageError(null);
+
+    if (!file) {
+      clearImage();
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setImageError("Please choose an image file");
+      clearImage();
+      return;
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      setImageError("Image must be 5 MB or smaller");
+      clearImage();
+      return;
+    }
+    setImage(file);
+  };
+
+  // Show the new file if one is chosen, otherwise the recipe's current photo
+  const shownImage = previewUrl ?? initialData.imageUrl;
+
   const tags = watch("tags");
 
   // Shared rule for the number fields: required, and at least `min`
@@ -123,7 +175,7 @@ export default function RecipeForm({
       isPublic: data.isPublic,
       tags: data.tags,
     };
-    return onSubmit(recipe);
+    return onSubmit(recipe, image ?? undefined);
   };
 
   return (
@@ -143,6 +195,42 @@ export default function RecipeForm({
           placeholder="e.g. Margherita pizza"
         />
         <FieldError message={errors.title?.message} />
+      </div>
+
+      <div>
+        <label htmlFor="image" className="block text-sm font-medium mb-1">
+          Photo (optional)
+        </label>
+        <input
+          id="image"
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleImageChange}
+          aria-invalid={!!imageError}
+          className="block text-sm file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-4 file:py-2 file:text-sm hover:file:bg-gray-200"
+        />
+        <FieldError message={imageError ?? undefined} />
+        {shownImage && (
+          <div className="mt-3 flex items-end gap-3">
+            {/* A plain <img>: next/image can't display local blob: previews */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={shownImage}
+              alt="Recipe photo preview"
+              className="h-32 w-48 rounded object-cover"
+            />
+            {image && (
+              <button
+                type="button"
+                onClick={clearImage}
+                className="text-sm text-gray-600 underline hover:text-red-600"
+              >
+                Remove photo
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <fieldset className="space-y-2">
