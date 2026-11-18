@@ -48,27 +48,39 @@ export default function RecipeForm({
   onSubmit,
   initialData = {},
 }: RecipeFormProps) {
-  const { register, control, handleSubmit, watch, setValue, getValues } =
-    useForm<RecipeFormValues>({
-      defaultValues: {
-        title: initialData.title ?? "",
-        ingredients: initialData.ingredients?.length
-          ? initialData.ingredients
-          : [{ item: "", unit: "" }],
-        instructions: (initialData.instructions ?? []).join("\n"),
-        prepTime: initialData.prepTime,
-        cookTime: initialData.cookTime,
-        servings: initialData.servings,
-        isPublic: initialData.isPublic ?? false,
-        tags: initialData.tags ?? [],
-        tagInput: "",
-      },
-    });
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<RecipeFormValues>({
+    defaultValues: {
+      title: initialData.title ?? "",
+      ingredients: initialData.ingredients?.length
+        ? initialData.ingredients
+        : [{ item: "", unit: "" }],
+      instructions: (initialData.instructions ?? []).join("\n"),
+      prepTime: initialData.prepTime,
+      cookTime: initialData.cookTime,
+      servings: initialData.servings,
+      isPublic: initialData.isPublic ?? false,
+      tags: initialData.tags ?? [],
+      tagInput: "",
+    },
+  });
 
   // One row per ingredient, which the user can add or remove
   const { fields, append, remove } = useFieldArray({
     control,
     name: "ingredients",
+    rules: {
+      validate: (ingredients) =>
+        ingredients.some((ing) => ing.item.trim() !== "") ||
+        "Add at least one ingredient",
+    },
   });
 
   const addTag = () => {
@@ -79,6 +91,16 @@ export default function RecipeForm({
   };
 
   const tags = watch("tags");
+
+  // Shared rule for the number fields: required, and at least `min`
+  const numberRules = (label: string, min: number) => ({
+    valueAsNumber: true as const,
+    validate: (value: number) => {
+      if (Number.isNaN(value)) return `${label} is required`;
+      if (value < min) return `${label} must be at least ${min}`;
+      return true;
+    },
+  });
 
   // Convert the form values into what the API expects
   const submitHandler = (data: RecipeFormValues) => {
@@ -112,66 +134,85 @@ export default function RecipeForm({
         </label>
         <input
           id="title"
-          {...register("title")}
+          {...register("title", {
+            validate: (value) => value.trim() !== "" || "Title is required",
+            maxLength: { value: 200, message: "Title is too long (max 200)" },
+          })}
+          aria-invalid={!!errors.title}
           className="w-full border p-2 rounded"
           placeholder="e.g. Margherita pizza"
         />
+        <FieldError message={errors.title?.message} />
       </div>
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium mb-1">Ingredients</legend>
         {fields.map((field, index) => (
-          <div key={field.id} className="flex gap-2">
-            <input
-              {...register(`ingredients.${index}.item`)}
-              aria-label={`Ingredient ${index + 1} name`}
-              placeholder="Ingredient"
-              className="border p-2 rounded flex-1"
-            />
-            <input
-              {...register(`ingredients.${index}.quantity`, {
-                valueAsNumber: true,
-              })}
-              aria-label={`Ingredient ${index + 1} quantity`}
-              type="number"
-              step="any"
-              min="0"
-              placeholder="Qty"
-              className="border p-2 rounded w-20"
-            />
-            <select
-              {...register(`ingredients.${index}.unit`)}
-              aria-label={`Ingredient ${index + 1} unit`}
-              className="border p-2 rounded"
-            >
-              <option value="">—</option>
-              {UNITS.map((unit) => (
-                <option key={unit} value={unit}>
-                  {unit}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => remove(index)}
-              disabled={fields.length === 1}
-              aria-label={`Remove ingredient ${index + 1}`}
-              title="Remove ingredient"
-              className="p-2 rounded text-gray-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-500"
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
+          <div key={field.id}>
+            <div className="flex gap-2">
+              <input
+                {...register(`ingredients.${index}.item`)}
+                aria-label={`Ingredient ${index + 1} name`}
+                placeholder="Ingredient"
+                className="border p-2 rounded flex-1"
+              />
+              <input
+                {...register(`ingredients.${index}.quantity`, {
+                  valueAsNumber: true,
+                  validate: (value, form) => {
+                    const unit = form.ingredients[index]?.unit;
+                    if (value === undefined || Number.isNaN(value)) {
+                      return unit ? "Add a quantity for this unit" : true;
+                    }
+                    return value >= 0 || "Quantity cannot be negative";
+                  },
+                })}
+                aria-invalid={!!errors.ingredients?.[index]?.quantity}
+                aria-label={`Ingredient ${index + 1} quantity`}
+                type="number"
+                step="any"
+                min="0"
+                placeholder="Qty"
+                className="border p-2 rounded w-20"
+              />
+              <select
+                {...register(`ingredients.${index}.unit`)}
+                aria-label={`Ingredient ${index + 1} unit`}
+                className="border p-2 rounded"
               >
-                <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-              </svg>
-            </button>
+                <option value="">—</option>
+                {UNITS.map((unit) => (
+                  <option key={unit} value={unit}>
+                    {unit}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => remove(index)}
+                disabled={fields.length === 1}
+                aria-label={`Remove ingredient ${index + 1}`}
+                title="Remove ingredient"
+                className="p-2 rounded text-gray-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-500"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+            <FieldError
+              message={errors.ingredients?.[index]?.quantity?.message}
+            />
           </div>
         ))}
+        <FieldError message={errors.ingredients?.root?.message} />
         <button
           type="button"
           onClick={() => append({ item: "", unit: "" })}
@@ -190,10 +231,16 @@ export default function RecipeForm({
         </label>
         <textarea
           id="instructions"
-          {...register("instructions")}
+          {...register("instructions", {
+            validate: (value) =>
+              value.split("\n").some((step) => step.trim() !== "") ||
+              "Add at least one step",
+          })}
+          aria-invalid={!!errors.instructions}
           className="w-full border p-2 rounded h-32"
           placeholder="One step per line"
         />
+        <FieldError message={errors.instructions?.message} />
       </div>
 
       <div className="grid grid-cols-3 gap-4">
@@ -203,11 +250,13 @@ export default function RecipeForm({
           </label>
           <input
             id="prepTime"
-            {...register("prepTime", { valueAsNumber: true })}
+            {...register("prepTime", numberRules("Prep time", 0))}
+            aria-invalid={!!errors.prepTime}
             type="number"
             min="0"
             className="w-full border p-2 rounded"
           />
+          <FieldError message={errors.prepTime?.message} />
         </div>
         <div>
           <label htmlFor="cookTime" className="block text-sm font-medium mb-1">
@@ -215,11 +264,13 @@ export default function RecipeForm({
           </label>
           <input
             id="cookTime"
-            {...register("cookTime", { valueAsNumber: true })}
+            {...register("cookTime", numberRules("Cook time", 0))}
+            aria-invalid={!!errors.cookTime}
             type="number"
             min="0"
             className="w-full border p-2 rounded"
           />
+          <FieldError message={errors.cookTime?.message} />
         </div>
         <div>
           <label htmlFor="servings" className="block text-sm font-medium mb-1">
@@ -227,11 +278,13 @@ export default function RecipeForm({
           </label>
           <input
             id="servings"
-            {...register("servings", { valueAsNumber: true })}
+            {...register("servings", numberRules("Servings", 1))}
+            aria-invalid={!!errors.servings}
             type="number"
             min="1"
             className="w-full border p-2 rounded"
           />
+          <FieldError message={errors.servings?.message} />
         </div>
       </div>
 
@@ -270,9 +323,23 @@ export default function RecipeForm({
         <span className="text-sm">Make this recipe public</span>
       </label>
 
-      <button type="submit" className="bg-black text-white px-6 py-2 rounded">
-        Save recipe
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="bg-black text-white px-6 py-2 rounded disabled:opacity-50"
+      >
+        {isSubmitting ? "Saving…" : "Save recipe"}
       </button>
     </form>
+  );
+}
+
+// Small red message shown under a field when it is invalid
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="text-sm text-red-600 mt-1">
+      {message}
+    </p>
   );
 }
