@@ -2,6 +2,7 @@ import { Request } from "express";
 import Recipe, { IRecipe } from "../models/Recipe";
 import { assertAuthenticated } from "./assertAuthenticated";
 import User, { IUserDocument } from "../models/User";
+import { isObjectId } from "./isObjectId";
 
 export function isOwner(recipe: IRecipe, req: Request): boolean {
   return recipe.user.toString() === req.user?.id;
@@ -9,9 +10,12 @@ export function isOwner(recipe: IRecipe, req: Request): boolean {
 
 export const getOwnedRecipeOrError = async (
   req: Request,
-  recipeId: string
+  recipeId: string,
 ): Promise<[any | null, { status: number; message: string } | null]> => {
   assertAuthenticated(req);
+  if (!isObjectId(recipeId)) {
+    return [null, { status: 404, message: "Recipe not found" }];
+  }
   const recipe = await Recipe.findById(recipeId);
   if (!recipe) {
     return [null, { status: 404, message: "Recipe not found" }];
@@ -24,7 +28,7 @@ export const getOwnedRecipeOrError = async (
 };
 
 export const getUserOrError = async (
-  userId: string
+  userId: string,
 ): Promise<
   [IUserDocument | null, { status: number; message: string } | null]
 > => {

@@ -12,6 +12,8 @@ import { handleError } from "../utils/handleError";
 import User from "../models/User";
 import { patchUserFromToken } from "../utils/patchUserFromToken";
 import { assertNotNull } from "../utils/assert";
+import { pickEditableFields } from "../utils/recipeFields";
+import { isObjectId } from "../utils/isObjectId";
 
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -42,12 +44,9 @@ export const createRecipe = async (
     }
 
     const recipeData = {
-      ...req.body,
+      ...pickEditableFields(req.body),
       user: req.user.id,
     };
-
-    // prevent client from overriding slug
-    delete recipeData.slug;
 
     const newRecipe = new Recipe(recipeData);
     const savedRecipe = await newRecipe.save();
@@ -162,7 +161,7 @@ export const getRecipeById = async (
 
     // A malformed id can't match any recipe: answer 404 instead of letting
     // Mongoose throw a CastError (which would end up as a 500)
-    if (!/^[a-f\d]{24}$/i.test(id)) {
+    if (!isObjectId(id)) {
       res.status(404).json({ message: "Recipe not found" });
       return;
     }
@@ -209,7 +208,7 @@ export const updateRecipe = async (
       return;
     }
 
-    Object.assign(recipe, req.body);
+    recipe.set(pickEditableFields(req.body));
     await recipe.save();
 
     res.status(200).json(recipe);

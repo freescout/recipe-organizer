@@ -366,6 +366,41 @@ describe("PUT /api/recipes/:id", () => {
     expect(res.statusCode).toBe(400);
   });
 
+  it("should ignore fields the user is not allowed to change", async () => {
+    const recipe = await Recipe.create({
+      title: "Mass Assignment Target",
+      ingredients: [{ item: "rice" }],
+      instructions: ["Cook it."],
+      prepTime: 5,
+      cookTime: 10,
+      servings: 1,
+      user: owner.id,
+    });
+    const recipeId = (recipe._id as mongoose.Types.ObjectId).toString();
+
+    const res = await authPut(`/api/recipes/${recipeId}`, ownerToken, {
+      title: "Renamed Recipe",
+      user: stranger.id,
+      slug: "hacked-slug",
+      imageUrl: "https://evil.example.com/image.jpg",
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.title).toBe("Renamed Recipe");
+
+    const saved = await Recipe.findById(recipeId);
+    expect(saved!.user.toString()).toBe(owner.id);
+    expect(saved!.slug).toBe("renamed-recipe");
+    expect(saved!.imageUrl).toBeUndefined();
+  });
+
+  it("should return 404 (not 500) for a malformed id", async () => {
+    const res = await authPut("/api/recipes/not-a-real-id", ownerToken, {
+      title: "Nope",
+    });
+    expect(res.statusCode).toBe(404);
+  });
+
   it("should return 401 if no token is provided", async () => {
     const res = await request(app)
       .put(`/api/recipes/${privateRecipeId}`)
@@ -402,6 +437,11 @@ describe("DELETE /api/recipes/:id", () => {
   it("should deny delete without token", async () => {
     const res = await request(app).delete(`/api/recipes/${publicRecipeId}`);
     expect(res.statusCode).toBe(401);
+  });
+
+  it("should return 404 (not 500) for a malformed id", async () => {
+    const res = await authDelete("/api/recipes/not-a-real-id", ownerToken);
+    expect(res.statusCode).toBe(404);
   });
 
   it("should deny delete by stranger", async () => {
