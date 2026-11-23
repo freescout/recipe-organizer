@@ -5,6 +5,7 @@ import { Recipe } from "@/types";
 import { useState } from "react";
 import Link from "next/link";
 import { getTagStyle } from "@/lib/tagStyles";
+import { recipePath } from "@/lib/recipePath";
 
 type RecipeCardProps = {
   recipe: Recipe;
@@ -23,7 +24,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   const [imgError, setImgError] = useState(false);
 
   return (
-    <Link href={`/recipes/${recipe.slug}`}>
+    <Link href={recipePath(recipe)}>
       <div className="bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow">
         <div className="relative w-full aspect-[4/3]">
           <Image

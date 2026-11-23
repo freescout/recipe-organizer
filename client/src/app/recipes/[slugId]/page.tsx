@@ -1,16 +1,28 @@
-import { getRecipeBySlug } from "@/lib/api";
+import { getRecipeById } from "@/lib/api";
+import { parseRecipeParam, recipePath } from "@/lib/recipePath";
+
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 export default async function RecipeDetailPage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slugId: string }>;
 }) {
-  const { slug } = await params;
+  const { slugId } = await params;
 
-  const recipe = await getRecipeBySlug(slug);
+  // The URL must end with a recipe id: /recipes/margherita-pizza-6aeb59a8...
+  const parsed = parseRecipeParam(slugId);
+  if (!parsed) return notFound();
+
+  const recipe = await getRecipeById(parsed.id);
   if (!recipe) return notFound();
+
+  // Wrong or outdated slug (e.g. the title was edited): send the browser
+  // to the correct URL, so every recipe has exactly one address
+  if (parsed.slug !== recipe.slug) {
+    permanentRedirect(recipePath(recipe));
+  }
 
   return (
     <div className="max-w-3xl mx-auto py-10 px-4">
@@ -54,31 +66,18 @@ export default async function RecipeDetailPage({
       {/* Ingredients */}
       <h2 className="text-2xl font-bold mb-3">Ingredients</h2>
       <ul className="list-disc list-inside mb-6 text-gray-800 leading-relaxed space-y-1">
-        {recipe.ingredients.map(
-          (
-            ing: {
-              item: string;
-              quantity?: number;
-              unit?: string;
-            },
-            index: number,
-          ) => (
-            <li key={`${index}-${ing.item}`}>
-              {ing.quantity && `${ing.quantity} `}
-              {ing.unit && `${ing.unit} `}
-              {ing.item}
-            </li>
-          ),
-        )}
+        {recipe.ingredients.map((ing, index) => (
+          <li key={`${index}-${ing.item}`}>
+            {ing.quantity != null && `${ing.quantity} `}
+            {ing.unit && `${ing.unit} `}
+            {ing.item}
+          </li>
+        ))}
       </ul>
-
       {/* Instructions */}
       <h2 className="text-2xl font-bold mb-3">Instructions</h2>
       <ol className="list-decimal list-inside space-y-2 text-gray-800 leading-relaxed">
-        {(Array.isArray(recipe.instructions)
-          ? recipe.instructions
-          : [recipe.instructions]
-        ).map((step: string, index: number) => (
+        {recipe.instructions.map((step, index) => (
           <li key={`${index}-${step}`}>{step}</li>
         ))}
       </ol>

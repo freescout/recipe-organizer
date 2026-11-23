@@ -84,6 +84,18 @@ export const getRecipeBySlug = async (slug: string) => {
   }
 };
 
+// Get one recipe by id. Returns null if it doesn't exist or isn't visible
+// to the current user (the server answers 404 in both cases).
+export const getRecipeById = async (id: string): Promise<Recipe | null> => {
+  try {
+    const res = await api.get(`/recipes/${id}`);
+    return res.data;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+    throw err;
+  }
+};
+
 // Log in and get back { token, user }
 export const loginRequest = async (email: string, password: string) => {
   const res = await api.post("/auth/login", { email, password });
