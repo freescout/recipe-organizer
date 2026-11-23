@@ -111,3 +111,23 @@ export const registerRequest = async (
   const res = await api.post("/auth/register", { name, email, password });
   return res.data;
 };
+
+// If the server rejects our token (expired or invalid), log out and go to login
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const sentToken = Boolean(error.config?.headers?.Authorization);
+
+    if (
+      typeof window !== "undefined" &&
+      error.response?.status === 401 &&
+      sentToken
+    ) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.assign("/login");
+    }
+
+    return Promise.reject(error);
+  },
+);
