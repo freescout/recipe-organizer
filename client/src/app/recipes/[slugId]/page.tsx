@@ -1,3 +1,4 @@
+import PrivateRecipeLoader from "@/app/components/PrivateRecipeLoader";
 import RecipeView from "@/app/components/RecipeView";
 import { getRecipeById } from "@/lib/api";
 import { parseRecipeParam, recipePath } from "@/lib/recipePath";
@@ -16,7 +17,11 @@ export default async function RecipeDetailPage({
   if (!parsed) return notFound();
 
   const recipe = await getRecipeById(parsed.id);
-  if (!recipe) return notFound();
+  // Not visible to the server (no token here): it may be the user's own
+  // private recipe, so let the browser try with the token
+  if (!recipe) {
+    return <PrivateRecipeLoader id={parsed.id} slug={parsed.slug} />;
+  }
 
   // Wrong or outdated slug (e.g. the title was edited): send the browser
   // to the correct URL, so every recipe has exactly one address
