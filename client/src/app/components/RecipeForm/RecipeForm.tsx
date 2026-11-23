@@ -33,7 +33,12 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 // and empty number inputs come back as NaN.
 type RecipeFormValues = {
   title: string;
-  ingredients: { item: string; quantity?: number; unit?: string }[];
+  ingredients: {
+    item: string;
+    quantity?: number;
+    unit?: string;
+    notes?: string;
+  }[];
   instructions: string; // one step per line
   prepTime: number;
   cookTime: number;
@@ -164,6 +169,7 @@ export default function RecipeForm({
           item: ing.item.trim(),
           quantity: Number.isNaN(ing.quantity) ? undefined : ing.quantity,
           unit: ing.unit || undefined,
+          notes: ing.notes || undefined,
         })),
       instructions: data.instructions
         .split("\n")

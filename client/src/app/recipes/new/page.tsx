@@ -3,23 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { useAuth } from "@/context/AuthContext";
 import { createRecipe, uploadRecipeImage } from "@/lib/api";
 import { RecipeInput } from "@/types";
 import RecipeForm from "../../components/RecipeForm";
-
-// Turn an API error into a message we can show to the user
-function getErrorMessage(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const data = err.response?.data;
-    if (Array.isArray(data?.errors) && data.errors.length > 0) {
-      return data.errors.join(". ");
-    }
-    if (typeof data?.message === "string") return data.message;
-  }
-  return "Could not save the recipe. Please try again.";
-}
+import { getErrorMessage } from "@/src/lib/errors";
 
 export default function NewRecipePage() {
   const { user, ready } = useAuth();
@@ -46,7 +34,9 @@ export default function NewRecipePage() {
       const recipe = await createRecipe(data);
       recipeId = recipe._id;
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(
+        getErrorMessage(err, "Could not save the recipe. Please try again."),
+      );
       return;
     }
 
