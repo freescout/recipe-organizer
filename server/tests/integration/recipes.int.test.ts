@@ -299,6 +299,48 @@ describe("GET /api/recipes/slug/:slug", () => {
   });
 });
 
+describe("GET /api/recipes/:id", () => {
+  it("should return a public recipe without token", async () => {
+    const res = await request(app).get(`/api/recipes/${publicRecipeId}`);
+    expect(res.status).toBe(200);
+    expect(res.body.title).toBe("Grilled Chicken");
+  });
+
+  it("should return a private recipe to its owner", async () => {
+    const res = await authGet(`/api/recipes/${privateRecipeId}`, ownerToken);
+    expect(res.status).toBe(200);
+    expect(res.body.title).toBe("Secret Lamb Curry");
+  });
+
+  it("should return 404 for a private recipe without token", async () => {
+    const res = await request(app).get(`/api/recipes/${privateRecipeId}`);
+    expect(res.status).toBe(404);
+  });
+
+  it("should return 404 (not 403) for another user's private recipe", async () => {
+    const res = await authGet(`/api/recipes/${privateRecipeId}`, strangerToken);
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe("Recipe not found");
+  });
+
+  it("should return 404 for a valid but unknown id", async () => {
+    const unknownId = new mongoose.Types.ObjectId().toHexString();
+    const res = await request(app).get(`/api/recipes/${unknownId}`);
+    expect(res.status).toBe(404);
+  });
+
+  it("should return 404 (not 500) for a malformed id", async () => {
+    const res = await request(app).get("/api/recipes/not-a-real-id");
+    expect(res.status).toBe(404);
+  });
+
+  it("should still route /favorites to the favorites handler", async () => {
+    const res = await authGet("/api/recipes/favorites", ownerToken);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+});
+
 describe("PUT /api/recipes/:id", () => {
   it("should update recipe", async () => {
     const res = await authPut(`/api/recipes/${privateRecipeId}`, ownerToken, {

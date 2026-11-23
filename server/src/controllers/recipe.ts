@@ -150,6 +150,47 @@ export const getRecipeBySlug = async (
   }
 };
 
+// Get one recipe by its id.
+// Public recipes are visible to anyone, private ones only to their owner.
+// Anyone else gets 404, so the existence of a private recipe is never revealed.
+export const getRecipeById = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+
+    // A malformed id can't match any recipe: answer 404 instead of letting
+    // Mongoose throw a CastError (which would end up as a 500)
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      res.status(404).json({ message: "Recipe not found" });
+      return;
+    }
+
+    const recipe = await Recipe.findById(id);
+    if (!recipe) {
+      res.status(404).json({ message: "Recipe not found" });
+      return;
+    }
+
+    if (recipe.isPublic) {
+      res.status(200).json(recipe);
+      return;
+    }
+
+    // Private recipe: this route is public, so read the token ourselves
+    patchUserFromToken(req);
+    if (!req.user || !isOwner(recipe, req)) {
+      res.status(404).json({ message: "Recipe not found" });
+      return;
+    }
+
+    res.status(200).json(recipe);
+  } catch (error) {
+    handleError(res, error, "fetching recipe by id");
+  }
+};
+
 // Update an existing recipe
 export const updateRecipe = async (
   req: Request,
