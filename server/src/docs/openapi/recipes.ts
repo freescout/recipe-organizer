@@ -66,6 +66,39 @@
 /**
  * @openapi
  * /api/recipes/{id}:
+ *   get:
+ *     summary: Get a recipe by ID
+ *     description: >
+ *       Public recipes are returned to anyone. Private recipes are returned
+ *       only to their owner. In every other case the API answers 404, so the
+ *       existence of a private recipe is never revealed.
+ *     tags:
+ *       - Recipes
+ *     security:
+ *       - {}
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         schema:
+ *           type: string
+ *           pattern: '^[a-fA-F0-9]{24}$'
+ *         required: true
+ *         description: Recipe ID (24-character MongoDB ObjectId)
+ *     responses:
+ *       200:
+ *         description: Recipe found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Recipe'
+ *       404:
+ *         description: Recipe not found, private and not yours, or malformed ID
+ */
+
+/**
+ * @openapi
+ * /api/recipes/{id}:
  *   put:
  *     summary: Update a recipe
  *     tags:
