@@ -73,6 +73,21 @@ export const uploadRecipeImage = async (
   return res.data.imageUrl;
 };
 
+// Update a recipe the user owns. Returns the updated recipe
+// (its slug may have changed if the title changed).
+export const updateRecipe = async (
+  id: string,
+  data: RecipeInput,
+): Promise<Recipe> => {
+  const res = await api.put(`/recipes/${id}`, data);
+  return res.data;
+};
+
+// Delete a recipe the user owns
+export const deleteRecipe = async (id: string): Promise<void> => {
+  await api.delete(`/recipes/${id}`);
+};
+
 // Get recipe by slug
 export const getRecipeBySlug = async (slug: string) => {
   try {
