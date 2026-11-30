@@ -155,7 +155,7 @@
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: A list of favorite recipes
+ *         description: Favorite recipes the user can still see (public, or their own)
  */
 
 /**
@@ -177,6 +177,8 @@
  *     responses:
  *       200:
  *         description: Recipe favorited
+ *       404:
+ *         description: Recipe not found, or private and not yours
  */
 
 /**

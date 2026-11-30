@@ -235,23 +235,38 @@ export const deleteRecipe = async (
   }
 };
 
+// Add a recipe to the user's favorites.
+// Only recipes the user is allowed to see can be favorited: public ones,
+// or their own private ones. Anything else gets 404 (same rule as GET /:id),
+// so the existence of someone else's private recipe is never revealed.
 export const favoriteRecipe = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
     assertAuthenticated(req);
-    const [user, error] = await getUserOrError(req.user?.id);
+    const { id } = req.params;
+
+    // Malformed id: 404 instead of a CastError / ObjectId error (500)
+    if (!isObjectId(id)) {
+      res.status(404).json({ message: "Recipe not found" });
+      return;
+    }
+
+    const recipe = await Recipe.findById(id);
+    if (!recipe || (!recipe.isPublic && !isOwner(recipe, req))) {
+      res.status(404).json({ message: "Recipe not found" });
+      return;
+    }
+
+    const [user, error] = await getUserOrError(req.user.id);
     if (error) {
       res.status(error.status).json({ message: error.message });
       return;
     }
-
     assertNotNull(user, "User");
-    const { id } = req.params;
 
-    const recipeId = new mongoose.Types.ObjectId(id);
-
+    const recipeId = recipe._id as mongoose.Types.ObjectId;
     if (!user.favoriteRecipes.some((r) => r.equals(recipeId))) {
       user.favoriteRecipes.push(recipeId);
       await user.save();
@@ -289,19 +304,28 @@ export const unfavoriteRecipe = async (
   }
 };
 
+// Get the authenticated user's favorite recipes.
+// The check in favoriteRecipe only runs when a favorite is added, so we
+// filter again here: a recipe made private since then (or deleted) is
+// dropped from the response. Its id stays in the user's list, so it
+// reappears if the recipe becomes public again.
 export const getFavoriteRecipes = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
     assertAuthenticated(req);
-    const userId = req.user?.id;
-    const user = await User.findById(userId).populate("favoriteRecipes");
+    const userId = req.user.id;
+
+    const user = await User.findById(userId).populate({
+      path: "favoriteRecipes",
+      match: { $or: [{ isPublic: true }, { user: userId }] },
+    });
     if (!user) {
       res.status(404).json({ message: "User not found" });
       return;
     }
-    res.status(200).json(user?.favoriteRecipes);
+    res.status(200).json(user.favoriteRecipes);
   } catch (error) {
     handleError(res, error, "fetching favorite recipes");
   }

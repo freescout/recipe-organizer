@@ -454,28 +454,107 @@ describe("DELETE /api/recipes/:id", () => {
 });
 
 describe("Favorite Recipes", () => {
-  let favId: string;
+  // Public recipe owned by `owner`: the stranger favorites it,
+  // then the owner makes it private
+  let laterPrivateId: string;
 
-  beforeAll(() => {
-    favId = publicRecipeId;
+  beforeAll(async () => {
+    const recipe = await Recipe.create({
+      title: "Soon Secret Salad",
+      ingredients: [{ item: "lettuce" }],
+      instructions: ["Toss it."],
+      prepTime: 5,
+      cookTime: 5,
+      servings: 1,
+      user: owner.id,
+      isPublic: true,
+      slug: "soon-secret-salad",
+    });
+    laterPrivateId = (recipe._id as mongoose.Types.ObjectId).toString();
   });
 
-  it("should add recipe to favorites", async () => {
-    expect(favId).toBeDefined();
-    expect(mongoose.Types.ObjectId.isValid(favId)).toBe(true);
+  // Ids returned by GET /favorites for the given user
+  const favoriteIdsOf = async (token: string): Promise<string[]> => {
+    const res = await authGet("/api/recipes/favorites", token);
+    expect(res.statusCode).toBe(200);
+    return res.body.map((r: any) => r._id);
+  };
 
+  it("should add a public recipe to favorites", async () => {
     const res = await authPost(
-      `/api/recipes/${favId}/favorite`,
+      `/api/recipes/${publicRecipeId}/favorite`,
       ownerToken,
       {},
     );
     expect(res.statusCode).toBe(200);
+    expect(await favoriteIdsOf(ownerToken)).toContain(publicRecipeId);
   });
 
-  it("should return favorite recipes", async () => {
-    const res = await authGet("/api/recipes/favorites", ownerToken);
+  it("should let the owner favorite their own private recipe", async () => {
+    const res = await authPost(
+      `/api/recipes/${privateRecipeId}/favorite`,
+      ownerToken,
+      {},
+    );
     expect(res.statusCode).toBe(200);
-    const match = res.body.find((r: any) => r._id === favId);
-    expect(match).toBeDefined();
+    expect(await favoriteIdsOf(ownerToken)).toContain(privateRecipeId);
+  });
+
+  it("should return 404 for someone else's private recipe, and not save it", async () => {
+    const res = await authPost(
+      `/api/recipes/${privateRecipeId}/favorite`,
+      strangerToken,
+      {},
+    );
+    expect(res.statusCode).toBe(404);
+
+    const strangerUser = await User.findById(stranger.id);
+    expect(strangerUser!.favoriteRecipes.map(String)).not.toContain(
+      privateRecipeId,
+    );
+    expect(await favoriteIdsOf(strangerToken)).not.toContain(privateRecipeId);
+  });
+
+  it("should return 404 for an unknown id", async () => {
+    const unknownId = new mongoose.Types.ObjectId().toHexString();
+    const res = await authPost(
+      `/api/recipes/${unknownId}/favorite`,
+      ownerToken,
+      {},
+    );
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("should return 404 (not 500) for a malformed id", async () => {
+    const res = await authPost(
+      "/api/recipes/not-a-real-id/favorite",
+      ownerToken,
+      {},
+    );
+    expect(res.statusCode).toBe(404);
+  });
+
+  it("should hide a favorite whose recipe was made private later", async () => {
+    const res = await authPost(
+      `/api/recipes/${laterPrivateId}/favorite`,
+      strangerToken,
+      {},
+    );
+    expect(res.statusCode).toBe(200);
+    expect(await favoriteIdsOf(strangerToken)).toContain(laterPrivateId);
+
+    await Recipe.updateOne({ _id: laterPrivateId }, { isPublic: false });
+
+    expect(await favoriteIdsOf(strangerToken)).not.toContain(laterPrivateId);
+    // The owner still sees it in their own favorites (if they had it)
+  });
+
+  it("should remove a recipe from favorites", async () => {
+    const res = await authDelete(
+      `/api/recipes/${publicRecipeId}/favorite`,
+      ownerToken,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(await favoriteIdsOf(ownerToken)).not.toContain(publicRecipeId);
   });
 });
