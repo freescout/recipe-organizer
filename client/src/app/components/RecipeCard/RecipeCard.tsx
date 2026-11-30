@@ -9,9 +9,10 @@ import { recipePath } from "@/lib/recipePath";
 
 type RecipeCardProps = {
   recipe: Recipe;
+  isFavorited?: boolean;
 };
 
-export default function RecipeCard({ recipe }: RecipeCardProps) {
+export default function RecipeCard({ recipe, isFavorited }: RecipeCardProps) {
   const {
     title,
     imageUrl,
@@ -36,7 +37,12 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             priority={false}
             onError={() => setImgError(true)}
           />
-          <FavoriteButton initialIsFavorited={false} />
+          {isFavorited !== undefined && (
+            <FavoriteButton
+              recipeId={recipe._id}
+              initialIsFavorited={isFavorited}
+            />
+          )}
           {!isPublic && (
             <span className="absolute top-3 left-3 px-2.5 py-1 text-xs font-medium rounded-full bg-gray-900/80 text-white">
               Private

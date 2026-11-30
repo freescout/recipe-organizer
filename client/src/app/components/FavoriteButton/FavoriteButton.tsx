@@ -1,28 +1,54 @@
 import { useState } from "react";
+import { addFavorite, removeFavorite } from "@/lib/api";
 
 type FavoriteButtonProps = {
+  recipeId: string;
   initialIsFavorited: boolean;
+  // Called after the server confirmed the change
   onToggle?: (isFavorited: boolean) => void;
 };
 
 export default function FavoriteButton({
-  initialIsFavorited = false,
+  recipeId,
+  initialIsFavorited,
   onToggle,
 }: FavoriteButtonProps) {
   const [isFavorited, setIsFavorited] = useState(initialIsFavorited);
+  const [pending, setPending] = useState(false);
 
-  const toggleFavorite = (e: React.MouseEvent) => {
+  const toggleFavorite = async (e: React.MouseEvent) => {
+    // The card is a link: clicking the heart must not open the recipe
     e.preventDefault();
     e.stopPropagation();
+
+    // Ignore clicks while a request is in progress
+    if (pending) return;
+
     const newState = !isFavorited;
-    setIsFavorited(newState);
-    onToggle?.(newState);
+    setIsFavorited(newState); // optimistic: update the heart right away
+    setPending(true);
+
+    try {
+      if (newState) {
+        await addFavorite(recipeId);
+      } else {
+        await removeFavorite(recipeId);
+      }
+      onToggle?.(newState);
+    } catch (err) {
+      console.error("Failed to update favorite", err);
+      setIsFavorited(!newState); // the server said no: put the heart back
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
     <button
+      type="button"
       onClick={toggleFavorite}
-      aria-label={isFavorited ? "Unfavorite" : "Favorite"}
+      aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
+      aria-pressed={isFavorited}
       className="absolute top-3 right-3 p-2 bg-white/90 backdrop-blur-sm rounded-full shadow-md hover:shadow-lg hover:scale-110 transition-all duration-200 group"
     >
       <svg

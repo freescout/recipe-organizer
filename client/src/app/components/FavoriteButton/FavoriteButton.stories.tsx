@@ -12,12 +12,14 @@ type Story = StoryObj<typeof FavoriteButton>;
 
 export const NotFavorited: Story = {
   args: {
+    recipeId: "story-recipe-id",
     initialIsFavorited: false,
   },
 };
 
 export const Favorited: Story = {
   args: {
+    recipeId: "story-recipe-id",
     initialIsFavorited: true,
   },
 };
