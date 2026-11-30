@@ -88,6 +88,27 @@ export const deleteRecipe = async (id: string): Promise<void> => {
   await api.delete(`/recipes/${id}`);
 };
 
+// Get the logged-in user's favorite recipes.
+// The server only returns the ones the user can still see
+// (public, or their own), so this list is safe to display as is.
+export const getFavoriteRecipes = async (): Promise<Recipe[]> => {
+  const res = await api.get("/recipes/favorites");
+  return Array.isArray(res.data) ? res.data : [];
+};
+
+// Add a recipe to the logged-in user's favorites.
+// Throws on failure (e.g. 404 if the recipe isn't visible to them),
+// so the caller can undo an optimistic update.
+export const addFavorite = async (id: string): Promise<void> => {
+  await api.post(`/recipes/${id}/favorite`);
+};
+
+// Remove a recipe from the logged-in user's favorites.
+// Throws on failure, like addFavorite.
+export const removeFavorite = async (id: string): Promise<void> => {
+  await api.delete(`/recipes/${id}/favorite`);
+};
+
 // Get recipe by slug
 export const getRecipeBySlug = async (slug: string) => {
   try {
