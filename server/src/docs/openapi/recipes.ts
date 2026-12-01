@@ -5,9 +5,22 @@
  *     summary: Get all public recipes
  *     tags:
  *       - Recipes
+ *     parameters:
+ *       - in: query
+ *         name: ingredient
+ *         schema:
+ *           type: string
+ *         required: false
+ *         description: Only recipes with an ingredient containing this text (case-insensitive)
+ *       - in: query
+ *         name: tag
+ *         schema:
+ *           type: string
+ *         required: false
+ *         description: Only recipes with this tag
  *     responses:
  *       200:
- *         description: A list of public recipes
+ *         description: A list of public recipes (empty if none match)
  */
 
 /**

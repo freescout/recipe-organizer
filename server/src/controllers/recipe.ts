@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
-import Recipe from "../models/Recipe";
+import Recipe, { IRecipe } from "../models/Recipe";
 import cloudinary from "../config/cloudinary";
 import { assertAuthenticated } from "../utils/assertAuthenticated";
 import {
@@ -14,6 +14,8 @@ import { patchUserFromToken } from "../utils/patchUserFromToken";
 import { assertNotNull } from "../utils/assert";
 import { pickEditableFields } from "../utils/recipeFields";
 import { isObjectId } from "../utils/isObjectId";
+import { ingredientFilter } from "../utils/ingredientFilter";
+import { FilterQuery } from "mongoose";
 
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -57,57 +59,44 @@ export const createRecipe = async (
   }
 };
 
-// Get all recipes created by the authenticated user
+// Get all recipes created by the authenticated user,
+// optionally filtered with ?ingredient=
 export const getMyRecipes = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
-    const userId = req.user?.id;
-    const { ingredient } = req.query;
-    const query: any = { user: userId };
-
     assertAuthenticated(req);
 
-    if (
-      ingredient &&
-      typeof ingredient === "string" &&
-      ingredient.trim() !== ""
-    ) {
-      const escaped = escapeRegex(ingredient.trim());
-      query["ingredients.item"] = {
-        $regex: new RegExp(`^${escaped}$`, "i"),
-      };
-    }
-
-    const recipes = await Recipe.find(query);
+    const recipes = await Recipe.find({
+      user: req.user.id,
+      ...ingredientFilter(req.query.ingredient),
+    });
     res.status(200).json(recipes);
   } catch (error) {
     handleError(res, error, "fetching user recipes");
   }
 };
-
-// Get all public recipes
+// Get all public recipes, optionally filtered with ?ingredient= and ?tag=.
+// No match is a normal result: 200 with an empty array.
 export const getPublicRecipes = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
-    const { ingredient, tag } = req.query;
+    const { tag } = req.query;
 
-    const query: any = { isPublic: true };
+    const query: FilterQuery<IRecipe> = {
+      isPublic: true,
+      ...ingredientFilter(req.query.ingredient),
+    };
 
-    if (ingredient) {
-      query.ingredients = { $regex: ingredient, $options: "i" };
+    // Same rule as ingredient: only a non-empty string is used
+    if (typeof tag === "string" && tag.trim() !== "") {
+      query.tags = tag.trim();
     }
-    if (tag) {
-      query.tags = tag;
-    }
+
     const recipes = await Recipe.find(query);
-    if (!recipes || recipes.length === 0) {
-      res.status(404).json({ message: "No public recipes found" });
-      return;
-    }
     res.status(200).json(recipes);
   } catch (error) {
     handleError(res, error, "fetching public recipes");

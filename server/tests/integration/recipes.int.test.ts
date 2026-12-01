@@ -117,6 +117,50 @@ describe("GET /api/recipes/public", () => {
     const found = res.body.find((r: any) => r.title === "Secret Lamb Curry");
     expect(found).toBeUndefined();
   });
+
+  it("should filter by ingredient, case-insensitively and partially", async () => {
+    const res = await request(app).get("/api/recipes/public?ingredient=GARL");
+    expect(res.statusCode).toBe(200);
+    expect(res.body.some((r: any) => r.title === "Grilled Chicken")).toBe(true);
+    res.body.forEach((r: any) => {
+      expect(r.isPublic).toBe(true);
+      expect(r.ingredients.some((i: any) => /garl/i.test(i.item))).toBe(true);
+    });
+  });
+
+  it("should not return private recipes matching the ingredient", async () => {
+    const res = await request(app).get("/api/recipes/public?ingredient=lamb");
+    expect(res.statusCode).toBe(200);
+    expect(
+      res.body.find((r: any) => r.title === "Secret Lamb Curry"),
+    ).toBeUndefined();
+  });
+
+  it("should return 200 and an empty array when nothing matches", async () => {
+    const res = await request(app).get(
+      "/api/recipes/public?ingredient=nonexistent",
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it("should match regex characters literally", async () => {
+    // As a regex, ".*" would match every recipe
+    const dotStar = await request(app).get("/api/recipes/public?ingredient=.*");
+    expect(dotStar.statusCode).toBe(200);
+    expect(dotStar.body).toEqual([]);
+
+    // As a regex, "(" is invalid and used to cause a 500
+    const paren = await request(app).get("/api/recipes/public?ingredient=(");
+    expect(paren.statusCode).toBe(200);
+  });
+
+  it("should not crash on a repeated ingredient parameter", async () => {
+    const res = await request(app).get(
+      "/api/recipes/public?ingredient=a&ingredient=b",
+    );
+    expect(res.statusCode).toBe(200);
+  });
 });
 
 describe("POST /api/recipes", () => {
@@ -233,6 +277,12 @@ describe("GET /api/recipes", () => {
     res.body.forEach((r: any) => {
       expect(r.ingredients.some((i: any) => i.item === "chicken")).toBe(true);
     });
+  });
+
+  it("should match part of an ingredient name, case-insensitively", async () => {
+    const res = await authGet("/api/recipes?ingredient=CHICK", ownerToken);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.some((r: any) => r.title === "Grilled Chicken")).toBe(true);
   });
 
   it("should return empty array when ingredient not found", async () => {
