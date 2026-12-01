@@ -10,9 +10,14 @@ import { recipePath } from "@/lib/recipePath";
 type RecipeCardProps = {
   recipe: Recipe;
   isFavorited?: boolean;
+  onFavoriteChange?: (isFavorited: boolean) => void;
 };
 
-export default function RecipeCard({ recipe, isFavorited }: RecipeCardProps) {
+export default function RecipeCard({
+  recipe,
+  isFavorited,
+  onFavoriteChange,
+}: RecipeCardProps) {
   const {
     title,
     imageUrl,
@@ -74,6 +79,7 @@ export default function RecipeCard({ recipe, isFavorited }: RecipeCardProps) {
         <FavoriteButton
           recipeId={recipe._id}
           initialIsFavorited={isFavorited}
+          onToggle={onFavoriteChange}
         />
       )}
     </div>

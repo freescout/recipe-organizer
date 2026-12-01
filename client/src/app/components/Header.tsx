@@ -26,6 +26,12 @@ export default function Header() {
                 My recipes
               </Link>
               <Link
+                href="/favorites"
+                className="px-4 py-1.5 text-sm text-gray-700 hover:text-gray-900 transition-colors"
+              >
+                Favorites
+              </Link>
+              <Link
                 href="/recipes/new"
                 className="px-4 py-1.5 text-sm font-medium rounded-full bg-gray-900 text-white hover:bg-gray-700 transition-colors"
               >

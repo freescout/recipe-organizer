@@ -8,7 +8,7 @@ import { getAllRecipes, getMyRecipes, getFavoriteRecipes } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 
 type RecipeGridProps = {
-  source?: "public" | "mine";
+  source?: "public" | "mine" | "favorites";
   emptyMessage?: string;
 };
 
@@ -25,15 +25,17 @@ export default function RecipeGrid({
   const { user, ready } = useAuth();
   const userId = user?.id;
 
-  // Ids of the user's favorites. null = unknown (logged out, loading,
-  // or the request failed): the cards then show no heart at all.
   const [favoriteIds, setFavoriteIds] = useState<Set<string> | null>(null);
 
   useEffect(() => {
     const fetchRecipes = async () => {
       try {
         const data =
-          source === "mine" ? await getMyRecipes() : await getAllRecipes();
+          source === "mine"
+            ? await getMyRecipes()
+            : source === "favorites"
+              ? await getFavoriteRecipes()
+              : await getAllRecipes();
         setRecipes(data);
       } catch (err) {
         console.error("Failed to fetch recipes", err);
@@ -46,17 +48,17 @@ export default function RecipeGrid({
     fetchRecipes();
   }, [source]);
 
+  // loads the favorites
   useEffect(() => {
-    // Wait until AuthContext has read localStorage
     if (!ready) return;
+
+    if (source === "favorites") return;
 
     if (!userId) {
       setFavoriteIds(null);
       return;
     }
 
-    // If the user changes (logout) before the request ends,
-    // ignore its result instead of showing stale hearts
     let cancelled = false;
 
     getFavoriteRecipes()
@@ -73,9 +75,7 @@ export default function RecipeGrid({
     return () => {
       cancelled = true;
     };
-  }, [ready, userId]);
-
-  // --- Early returns ---
+  }, [ready, userId, source]);
 
   if (loading) {
     return (
@@ -99,13 +99,24 @@ export default function RecipeGrid({
     return <p className="text-gray-500 text-center">{emptyMessage}</p>;
   }
 
+  const handleFavoriteChange = (recipeId: string, isFavorited: boolean) => {
+    if (source === "favorites" && !isFavorited) {
+      setRecipes((prev) => prev.filter((r) => r._id !== recipeId));
+    }
+  };
+
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {recipes.map((recipe) => (
         <RecipeCard
           key={recipe._id}
           recipe={recipe}
-          isFavorited={favoriteIds?.has(recipe._id)}
+          isFavorited={
+            source === "favorites" ? true : favoriteIds?.has(recipe._id)
+          }
+          onFavoriteChange={(isFavorited) =>
+            handleFavoriteChange(recipe._id, isFavorited)
+          }
         />
       ))}
     </div>
