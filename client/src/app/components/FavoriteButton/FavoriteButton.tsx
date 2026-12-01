@@ -16,14 +16,8 @@ export default function FavoriteButton({
   const [isFavorited, setIsFavorited] = useState(initialIsFavorited);
   const [pending, setPending] = useState(false);
 
-  const toggleFavorite = async (e: React.MouseEvent) => {
-    // The card is a link: clicking the heart must not open the recipe
-    e.preventDefault();
-    e.stopPropagation();
-
-    // Ignore clicks while a request is in progress
+  const toggleFavorite = async () => {
     if (pending) return;
-
     const newState = !isFavorited;
     setIsFavorited(newState); // optimistic: update the heart right away
     setPending(true);
@@ -49,7 +43,7 @@ export default function FavoriteButton({
       onClick={toggleFavorite}
       aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
       aria-pressed={isFavorited}
-      className="absolute top-3 right-3 p-2 bg-white/90 backdrop-blur-sm rounded-full shadow-md hover:shadow-lg hover:scale-110 transition-all duration-200 group"
+      className="absolute z-10 top-3 right-3 p-2 bg-white/90 backdrop-blur-sm rounded-full shadow-md hover:shadow-lg hover:scale-110 transition-all duration-200 group"
     >
       <svg
         className={`w-5 h-5 transition-all duration-200 ${
