@@ -37,9 +37,11 @@ api.interceptors.request.use((config) => {
 });
 
 // Get all public recipes
-export const getAllRecipes = async () => {
+export const getAllRecipes = async (ingredient?: string) => {
   try {
-    const res = await api.get("/recipes/public");
+    const res = await api.get("/recipes/public", {
+      params: ingredient ? { ingredient } : undefined,
+    });
     return Array.isArray(res.data) ? res.data : [];
   } catch (err) {
     console.error("Failed to fetch recipes:", err);
@@ -48,8 +50,10 @@ export const getAllRecipes = async () => {
 };
 
 // Get the logged-in user's recipes (public and private)
-export const getMyRecipes = async () => {
-  const res = await api.get("/recipes");
+export const getMyRecipes = async (ingredient?: string) => {
+  const res = await api.get("/recipes", {
+    params: ingredient ? { ingredient } : undefined,
+  });
   return Array.isArray(res.data) ? res.data : [];
 };
 

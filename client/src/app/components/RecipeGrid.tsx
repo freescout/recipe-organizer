@@ -10,14 +10,14 @@ import { useAuth } from "@/context/AuthContext";
 type RecipeGridProps = {
   source?: "public" | "mine" | "favorites";
   emptyMessage?: string;
+  ingredient?: string;
 };
 
 export default function RecipeGrid({
   source = "public",
   emptyMessage = "No recipes found",
+  ingredient = "",
 }: RecipeGridProps) {
-  // --- Hooks: always all of them, always in this order, before any return ---
-
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -28,25 +28,36 @@ export default function RecipeGrid({
   const [favoriteIds, setFavoriteIds] = useState<Set<string> | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
+    setLoading(true);
+    setError(null);
+
     const fetchRecipes = async () => {
       try {
         const data =
           source === "mine"
-            ? await getMyRecipes()
+            ? await getMyRecipes(ingredient)
             : source === "favorites"
               ? await getFavoriteRecipes()
-              : await getAllRecipes();
-        setRecipes(data);
+              : await getAllRecipes(ingredient);
+        if (!cancelled) setRecipes(data);
       } catch (err) {
         console.error("Failed to fetch recipes", err);
-        setError("Could not load recipes. Please try again later.");
+        if (!cancelled) {
+          setError("Could not load recipes. Please try again later.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchRecipes();
-  }, [source]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [source, ingredient]);
 
   // loads the favorites
   useEffect(() => {
