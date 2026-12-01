@@ -46,14 +46,18 @@ server/        # Node.js + Express + TypeScript backend
 
 client/        # Next.js + React frontend
 ├── src/
-│   ├── app/                 # App Router: pages and layouts
-│   │   ├── components/      # Header, RecipeCard, RecipeForm...
+│   │   ├── app/             # App Router: pages and layouts
+│   │   ├── components/      # Header, RecipeCard, RecipeGrid, RecipeForm, FavoriteButton...
 │   │   ├── login/
 │   │   ├── register/
-│   │   └── recipes/
+│   │   ├── my-recipes/      # the user's own recipes (login required)
+│   │   ├── favorites/       # the user's favorite recipes (login required)
+│   │   └── recipes/         # all public recipes
+│   │       ├── new/         # create a recipe
+│   │       └── [slugId]/    # recipe page: /recipes/<slug>-<id>
+│   │           └── edit/    # edit form (owner only)
 │   ├── context/             # AuthContext (user, login, logout)
-│   ├── lib/                 # API client (axios)
-│   └── types/
+│   ├── lib/                 # API client (axios), recipePath, tag styles
 ├── tests-e2e/               # Playwright end-to-end tests
 ├── playwright.config.ts
 └── package.json
@@ -127,7 +131,7 @@ docker compose up --build
 This starts:
 
 - Client: http://localhost:3001 (hot reload: `client/` is mounted)
-- Server: http://localhost:7000 (after server changes, run `docker compose up --build` again)
+- Server: http://localhost:7000 (after server changes, rebuild it with `docker compose up -d --build server`)
 - MongoDB: localhost:27017 (data kept in the `mongo-dev-data` volume)
 
 To inspect the local database, connect **MongoDB Compass** to
@@ -189,12 +193,33 @@ The backend uses **Jest** for both **unit** and **integration** tests:
 
 - ✅ **Unit tests** for utilities like `jwt` (token handling) and `slugify`, with comprehensive edge case handling
 - ✅ **Middleware tests** for `requireAuth` (JWT verification and route protection)
-- ✅ Integration tests using Supertest and a real MongoDB test database (.env.test) to verify all recipe CRUD endpoints, authentication, and access control
+- ✅ **Integration tests** (Supertest) against a real MongoDB test database: recipe CRUD,
+  authentication, access control (private recipes, ownership, favorites),
+  protection against mass assignment, and malformed ids
+
+### Running the backend tests
+
+The integration tests need their **own** MongoDB, separate from your dev database.
+
+> ⚠️ The tests delete all users and recipes, then **drop the whole database**
+> when they finish. Never point `TEST_DB_URI` at your dev or production database.
 
 ```bash
-# Run all tests
-yarn workspace recipe-organizer-server test
+# 1. Start the test database (MongoDB on port 27018)
+docker compose -f docker-compose.test.yml up -d
+```
 
+Create `server/.env.test` (gitignored):
+
+```env
+JWT_SECRET=any-test-secret
+NODE_ENV=test
+TEST_DB_URI=mongodb://localhost:27018/recipe-organizer-test
+```
+
+```bash
+# 2. Run all tests
+yarn workspace recipe-organizer-server test
 ```
 
 ### End-to-end tests (Playwright)
