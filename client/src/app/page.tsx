@@ -1,6 +1,7 @@
 // app/page.tsx
 
 import RecipeGrid from "./components/RecipeGrid";
+import SearchBox from "./components/SearchBox";
 
 export default function Home() {
   return (
@@ -14,6 +15,9 @@ export default function Home() {
           <p className="mt-1 text-gray-600 max-w-xl mx-auto">
             Browse public recipes or sign in to save your favorites.
           </p>
+          <div className="mt-4">
+            <SearchBox action="/recipes" />
+          </div>
         </section>
 
         {/* Recipes */}
