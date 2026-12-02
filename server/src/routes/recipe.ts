@@ -5,7 +5,6 @@ import {
   getMyRecipes,
   getPublicRecipes,
   updateRecipe,
-  getRecipeBySlug,
   favoriteRecipe,
   unfavoriteRecipe,
   getFavoriteRecipes,
@@ -19,10 +18,8 @@ const router = express.Router();
 
 // Public routes
 router.get("/public", getPublicRecipes);
-router.get("/slug/:slug", getRecipeBySlug);
 
-// Protected, but must be declared before "/:id",
-// otherwise "/favorites" would be read as a recipe id
+// Protected routes
 router.get("/favorites", requireAuth, getFavoriteRecipes);
 
 // Public route with optional auth (owner can see private recipes)

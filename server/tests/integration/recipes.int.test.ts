@@ -321,34 +321,6 @@ describe("GET /api/recipes", () => {
   });
 });
 
-describe("GET /api/recipes/slug/:slug", () => {
-  it("should return public recipe without token", async () => {
-    const res = await request(app).get("/api/recipes/slug/grilled-chicken");
-    expect(res.statusCode).toBe(200);
-  });
-
-  it("should allow owner to access private recipe", async () => {
-    const res = await authGet(
-      "/api/recipes/slug/secret-lamb-curry",
-      ownerToken,
-    );
-    expect(res.statusCode).toBe(200);
-  });
-
-  it("should deny access to stranger", async () => {
-    const res = await authGet(
-      "/api/recipes/slug/secret-lamb-curry",
-      strangerToken,
-    );
-    expect(res.statusCode).toBe(403);
-  });
-
-  it("should return 404 for unknown slug", async () => {
-    const res = await request(app).get("/api/recipes/slug/non-existent");
-    expect(res.statusCode).toBe(404);
-  });
-});
-
 describe("GET /api/recipes/:id", () => {
   it("should return a public recipe without token", async () => {
     const res = await request(app).get(`/api/recipes/${publicRecipeId}`);

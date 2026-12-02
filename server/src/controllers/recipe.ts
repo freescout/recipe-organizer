@@ -17,10 +17,6 @@ import { isObjectId } from "../utils/isObjectId";
 import { ingredientFilter } from "../utils/ingredientFilter";
 import { FilterQuery } from "mongoose";
 
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 // Create a new recipe
 export const createRecipe = async (
   req: Request,
@@ -103,44 +99,7 @@ export const getPublicRecipes = async (
   }
 };
 
-// Get a single recipe by slug
-export const getRecipeBySlug = async (
-  req: Request,
-  res: Response,
-): Promise<void> => {
-  try {
-    const recipe = await Recipe.findOne({ slug: req.params.slug });
-
-    if (!recipe) {
-      res.status(404).json({ message: "Recipe not found" });
-      return;
-    }
-
-    // Public recipe → always accessible
-    if (recipe.isPublic) {
-      res.status(200).json(recipe);
-      return;
-    }
-
-    // Private recipe → requires auth
-    if (!req.user) {
-      patchUserFromToken(req);
-    }
-
-    if (!req.user || !isOwner(recipe, req)) {
-      res.status(403).json({ message: "Access denied" });
-      return;
-    }
-
-    res.status(200).json(recipe);
-  } catch (error) {
-    handleError(res, error, "fetching recipe by slug");
-  }
-};
-
 // Get one recipe by its id.
-// Public recipes are visible to anyone, private ones only to their owner.
-// Anyone else gets 404, so the existence of a private recipe is never revealed.
 export const getRecipeById = async (
   req: Request,
   res: Response,
@@ -325,8 +284,14 @@ export const uploadRecipeImage = async (
   res: Response,
 ): Promise<void> => {
   try {
-    // requireAuth already ran, so req.user exists
-    const recipe = await Recipe.findById(req.params.id);
+    const { id } = req.params;
+
+    if (!isObjectId(id)) {
+      res.status(404).json({ message: "Recipe not found" });
+      return;
+    }
+
+    const recipe = await Recipe.findById(id);
 
     if (!recipe) {
       res.status(404).json({ message: "Recipe not found" });

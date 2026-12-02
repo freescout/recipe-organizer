@@ -113,17 +113,6 @@ export const removeFavorite = async (id: string): Promise<void> => {
   await api.delete(`/recipes/${id}/favorite`);
 };
 
-// Get recipe by slug
-export const getRecipeBySlug = async (slug: string) => {
-  try {
-    const res = await api.get(`/recipes/slug/${slug}`);
-    return res.data;
-  } catch (err) {
-    console.error("Error fetching recipe by slug:", err);
-    return null;
-  }
-};
-
 // Get one recipe by id. Returns null if it doesn't exist or isn't visible
 // to the current user (the server answers 404 in both cases).
 export const getRecipeById = async (id: string): Promise<Recipe | null> => {

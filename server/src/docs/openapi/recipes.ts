@@ -25,25 +25,6 @@
 
 /**
  * @openapi
- * /api/recipes/slug/{slug}:
- *   get:
- *     summary: Get a recipe by slug
- *     tags:
- *       - Recipes
- *     parameters:
- *       - in: path
- *         name: slug
- *         schema:
- *           type: string
- *         required: true
- *         description: Recipe slug
- *     responses:
- *       200:
- *         description: Recipe found
- */
-
-/**
- * @openapi
  * /api/recipes:
  *   post:
  *     summary: Create a new recipe
@@ -213,4 +194,44 @@
  *     responses:
  *       200:
  *         description: Recipe unfavorited
+ */
+
+/**
+ * @openapi
+ * /api/recipes/{id}/image:
+ *   post:
+ *     summary: Upload or replace the image of a recipe you own
+ *     tags:
+ *       - Recipes
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: ID of the recipe
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               image:
+ *                 type: string
+ *                 format: binary
+ *                 description: Image file (image/*, max 5 MB)
+ *     responses:
+ *       200:
+ *         description: Image uploaded, returns { imageUrl }
+ *       400:
+ *         description: No image provided
+ *       401:
+ *         description: Not authenticated
+ *       403:
+ *         description: Not the owner of the recipe
+ *       404:
+ *         description: Recipe not found (or malformed id)
  */
