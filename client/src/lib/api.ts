@@ -160,3 +160,28 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+// If the server rejects our token (expired or invalid), log out and go to
+// login with a reason, so the login page can explain what happened
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const sentToken = Boolean(error.config?.headers?.Authorization);
+    // A 401 from /auth/login means wrong email or password,
+    // not an expired session: let the login page show the server's message
+    const isAuthRequest = error.config?.url?.startsWith("/auth/");
+
+    if (
+      typeof window !== "undefined" &&
+      error.response?.status === 401 &&
+      sentToken &&
+      !isAuthRequest
+    ) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.assign("/login?reason=expired");
+    }
+
+    return Promise.reject(error);
+  },
+);

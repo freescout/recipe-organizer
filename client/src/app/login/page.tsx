@@ -4,9 +4,16 @@ import axios from "axios";
 import { useAuth } from "@/context/AuthContext";
 import { loginRequest } from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { use, useState } from "react";
 
-export default function LoginPage() {
+type LoginPageProps = {
+  searchParams: Promise<{ reason?: string | string[] }>;
+};
+
+export default function LoginPage({ searchParams }: LoginPageProps) {
+  const { reason } = use(searchParams);
+  const sessionExpired = reason === "expired";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const router = useRouter();
@@ -36,6 +43,15 @@ export default function LoginPage() {
         <h2 className="text-2xl font-bold text-center mb-6">
           Sign in to your account
         </h2>
+
+        {sessionExpired && !error && (
+          <p
+            role="status"
+            className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800"
+          >
+            Your session has expired. Please log in again.
+          </p>
+        )}
 
         {error && (
           <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
