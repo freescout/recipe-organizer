@@ -80,7 +80,8 @@ Root:
 - [x] JWT authentication
 - [x] Recipe creation and management
 - [x] Public/private toggle
-- [x] Search by ingredient/tags
+- [x] Search by ingredient
+- [ ] Search by tag in the UI
 - [x] Favorite recipes
 - [x] OpenAPI documentation
 
@@ -138,7 +139,14 @@ To inspect the local database, connect **MongoDB Compass** to
 `mongodb://localhost:27017`.
 
 To start over with an empty database: `docker compose down -v`
-(this deletes the volume and all local data).
+(this deletes the volumes, including all local data).
+
+The client container keeps its `.next` folder in a Docker volume, so it
+doesn't clash with a local `yarn workspace recipe-organizer-client build`.
+Create `client/.next` yourself before the first `docker compose up`
+(`mkdir -p client/.next`); otherwise Docker creates it owned by root and
+the local build fails with `EACCES`
+(fix: `sudo rm -rf client/.next && mkdir client/.next`).
 
 ### Option B - Local development (without Docker)
 
