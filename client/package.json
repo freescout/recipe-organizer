@@ -14,7 +14,6 @@
   "dependencies": {
     "@fontsource/inter": "^5.2.6",
     "axios": "^1.10.0",
-    "eslint-config-next": "15.3.6",
     "next": "15.3.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -38,7 +37,7 @@
     "autoprefixer": "^10.4.21",
     "cross-env": "^7.0.3",
     "eslint": "^9",
-    "eslint-config-next": "15.3.3",
+    "eslint-config-next": "15.3.6",
     "eslint-plugin-storybook": "^9.0.12",
     "playwright": "^1.53.1",
     "postcss": "^8.5.6",
