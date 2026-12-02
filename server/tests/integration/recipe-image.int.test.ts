@@ -110,6 +110,16 @@ describe("POST /api/recipes/:id/image", () => {
     expect(res.body.message).toBe("Recipe not found");
   });
 
+  it("should return 404 for a malformed recipe id", async () => {
+    const res = await request(app)
+      .post("/api/recipes/not-an-id/image")
+      .set("Authorization", `Bearer ${ownerToken}`)
+      .attach("image", Buffer.from("fake image data"), "test.jpg");
+
+    expect(res.statusCode).toBe(404);
+    expect(res.body.message).toBe("Recipe not found");
+  });
+
   it("should replace existing image URL when uploading new image", async () => {
     // First upload
     const imageBuffer1 = Buffer.from("fake image data 1");

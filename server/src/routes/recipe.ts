@@ -16,7 +16,8 @@ import { upload } from "../middlewares/upload";
 
 const router = express.Router();
 
-// Public routes
+// Protected, but must be declared before "/:id",
+// otherwise "/favorites" would be read as a recipe id
 router.get("/public", getPublicRecipes);
 
 // Protected routes
