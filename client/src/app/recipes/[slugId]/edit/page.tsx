@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { getRecipeById, updateRecipe, uploadRecipeImage } from "@/lib/api";
 
 import { parseRecipeParam, recipePath } from "@/lib/recipePath";
@@ -19,7 +19,7 @@ export default function EditRecipePage() {
   const parsed = parseRecipeParam(slugId);
   const id = parsed?.id;
 
-  const { user, ready } = useAuth();
+  const user = useRequireAuth();
   const router = useRouter();
 
   const [status, setStatus] = useState<Status>("loading");
@@ -27,14 +27,10 @@ export default function EditRecipePage() {
   const [error, setError] = useState<string | null>(null);
   const [imageWarning, setImageWarning] = useState<string | null>(null);
 
-  // Logged-out visitors go to the login page
-  useEffect(() => {
-    if (ready && !user) router.replace("/login");
-  }, [ready, user, router]);
-
   // Load the recipe to edit. Only its owner may edit it.
+  // user is null until we know the visitor is logged in (see useRequireAuth)
   useEffect(() => {
-    if (!ready || !user) return;
+    if (!user) return;
     if (!id) {
       setStatus("not-found");
       return;
@@ -50,9 +46,10 @@ export default function EditRecipePage() {
         setStatus("found");
       })
       .catch(() => setStatus("error"));
-  }, [ready, user, id]);
+  }, [user, id]);
 
-  if (!ready || !user) return null;
+  // Logged out (or auth still loading): the hook handles the redirect
+  if (!user) return null;
 
   if (status === "loading") {
     return (

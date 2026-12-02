@@ -1,29 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { createRecipe, uploadRecipeImage } from "@/lib/api";
 import { RecipeInput } from "@/types";
 import RecipeForm from "../../components/RecipeForm";
 import { getErrorMessage } from "@/src/lib/errors";
 
 export default function NewRecipePage() {
-  const { user, ready } = useAuth();
+  const user = useRequireAuth();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   // Set when the recipe was saved but its photo upload failed
   const [imageWarning, setImageWarning] = useState<string | null>(null);
 
-  // Same guard as My recipes: logged-out visitors go to the login page
-  useEffect(() => {
-    if (ready && !user) {
-      router.replace("/login");
-    }
-  }, [ready, user, router]);
-
-  if (!ready || !user) return null;
+  // Logged out (or auth still loading): the hook handles the redirect
+  if (!user) return null;
 
   const handleSubmit = async (data: RecipeInput, image?: File) => {
     setError(null);

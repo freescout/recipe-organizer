@@ -1,11 +1,10 @@
 "use client";
 
-import { use, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { use } from "react";
 import Link from "next/link";
-import { useAuth } from "@/context/AuthContext";
 import RecipeGrid from "../components/RecipeGrid";
 import SearchBox from "../components/SearchBox";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 type MyRecipesPageProps = {
   searchParams: Promise<{ ingredient?: string | string[] }>;
@@ -16,16 +15,8 @@ export default function MyRecipesPage({ searchParams }: MyRecipesPageProps) {
 
   const search = typeof ingredient === "string" ? ingredient.trim() : "";
 
-  const { user, ready } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (ready && !user) {
-      router.replace("/login");
-    }
-  }, [ready, user, router]);
-
-  if (!ready || !user) return null;
+  const user = useRequireAuth();
+  if (!user) return null;
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-10">
