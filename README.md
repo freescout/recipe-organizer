@@ -41,7 +41,6 @@ server/        # Node.js + Express + TypeScript backend
 ├── tests/
 │   ├── unit/                # jwt, slugify, requireAuth
 │   └── integration/         # auth, recipes, image upload (Supertest)
-├── scripts/                 # seed-user, print-token, seed
 └── package.json
 
 client/        # Next.js + React frontend
@@ -258,20 +257,13 @@ yarn --cwd client test:e2e --ui
 yarn --cwd client playwright show-report
 ```
 
-## 🔧 Dev Scripts
+## 🔧 Dev Tools
 
 Quick helper scripts for backend testing or seeding:
 
 ```bash
-# Seed a test user
-yarn workspace recipe-organizer-server ts-node scripts/seed-user.ts
-
-# Generate a JWT for testing protected routes (e.g. in Swagger UI)
-yarn workspace recipe-organizer-server ts-node scripts/print-token.ts
-
 # Browse UI components in Storybook (http://localhost:6006)
 yarn --cwd client storybook
-
 ```
 
 ## 🔍 Exploring the API
@@ -279,9 +271,12 @@ yarn --cwd client storybook
 Interactive API docs (Swagger UI) are available at
 http://localhost:7000/api/docs when the server is running.
 
-To call protected routes, get a token (log in, or run
-`yarn workspace recipe-organizer-server ts-node scripts/print-token.ts`),
-then click **Authorize** in Swagger UI and paste it.
+To call protected routes:
+
+1. In Swagger UI, call `POST /api/auth/register` (new user) or
+   `POST /api/auth/login` (existing user).
+2. Copy the `token` value from the response.
+3. Click **Authorize**, paste the token and confirm.
 
 ## 🌐 Live Demo
 
