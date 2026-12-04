@@ -10,7 +10,7 @@ import { parseRecipeParam, recipePath } from "@/lib/recipePath";
 import { Recipe, RecipeInput } from "@/types";
 import RecipeForm from "@/app/components/RecipeForm";
 import RecipeDetailSkeleton from "@/app/components/RecipeDetailSkeleton";
-import { getErrorMessage } from "@/src/lib/errors";
+import { getErrorMessage } from "@/lib/errors";
 
 type Status = "loading" | "found" | "not-found" | "error";
 

@@ -259,7 +259,7 @@ yarn --cwd client playwright show-report
 
 ## 🔧 Dev Tools
 
-Quick helper scripts for backend testing or seeding:
+Optional tools for frontend development:
 
 ```bash
 # Browse UI components in Storybook (http://localhost:6006)

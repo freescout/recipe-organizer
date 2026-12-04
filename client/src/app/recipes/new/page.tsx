@@ -7,7 +7,7 @@ import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { createRecipe, uploadRecipeImage } from "@/lib/api";
 import { RecipeInput } from "@/types";
 import RecipeForm from "../../components/RecipeForm";
-import { getErrorMessage } from "@/src/lib/errors";
+import { getErrorMessage } from "@/lib/errors";
 
 export default function NewRecipePage() {
   const user = useRequireAuth();

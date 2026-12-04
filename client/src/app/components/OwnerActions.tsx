@@ -8,7 +8,7 @@ import { deleteRecipe } from "@/lib/api";
 
 import { recipePath } from "@/lib/recipePath";
 import { Recipe } from "@/types";
-import { getErrorMessage } from "@/src/lib/errors";
+import { getErrorMessage } from "@/lib/errors";
 
 // Edit/Delete controls, shown only to the recipe's owner.
 // The server still checks ownership on every PUT/DELETE: hiding the buttons
