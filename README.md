@@ -16,7 +16,7 @@ The project uses Yarn Workspaces and Docker Compose for easy local and productio
 - **Backend**: Node.js, Express, TypeScript
 - **Frontend**: Next.js, React, TypeScript, Tailwind CSS
 - **Database**: MongoDB (Mongoose)
-- **Auth**: JWT, bcrypt
+- **Auth**: JWT in an httpOnly cookie, bcrypt
 - **API**: REST + OpenAPI
 - **Testing**: Jest + Supertest (backend), Playwright (E2E)
 - **UI development**: Storybook (component stories)
@@ -32,7 +32,7 @@ server/        # Node.js + Express + TypeScript backend
 │   ├── models/              # Mongoose models: User, Recipe
 │   ├── routes/              # Express routers
 │   ├── middlewares/         # requireAuth (JWT), upload (images)
-│   ├── utils/               # jwt, slugify, error handling...
+│   ├── utils/               # jwt, authCookie, slugify, error handling...
 │   ├── config/              # Cloudinary setup
 │   ├── docs/                # OpenAPI spec
 │   ├── app.ts               # Express app (routes, middleware)
@@ -75,14 +75,36 @@ Root:
 
 ## ✅ Features (MVP)
 
-- [x] User registration and login
-- [x] JWT authentication
-- [x] Recipe creation and management
+- [x] User registration, login and logout
+- [x] JWT authentication in an httpOnly cookie
+- [x] Recipe creation, editing and deletion (owner only)
+- [x] Recipe images (upload to Cloudinary)
 - [x] Public/private toggle
-- [x] Search by ingredient
+- [x] "My recipes" page
+- [x] Readable recipe URLs (`/recipes/<slug>-<id>`)
+- [x] Search by ingredient (kept in the URL)
 - [ ] Search by tag in the UI
 - [x] Favorite recipes
-- [x] OpenAPI documentation
+- [x] OpenAPI documentation (Swagger UI)
+
+## 🔐 Authentication
+
+- On login/register, the server signs a JWT and sets it in an **httpOnly
+  cookie** (`HttpOnly`, `SameSite=Lax`, `Secure` in production, expires
+  with the token). JavaScript in the page can't read it, so an XSS bug
+  can't steal the session.
+- The client never stores the token: `localStorage` only keeps the user's
+  name and email to display the header.
+- **Why a proxy:** the client (Vercel) and the API (Render) are on different
+  sites, so a cookie set by the API would be a third-party cookie, which
+  Safari blocks. The browser calls `/api/...` on the client's own domain,
+  and a Next.js rewrite forwards it to the API. For the browser the cookie
+  is first-party, which works in every browser and lets `SameSite=Lax`
+  block cross-site requests (CSRF).
+- `POST /api/auth/logout` clears the cookie on the server (JavaScript can't
+  delete an httpOnly cookie).
+- The API also accepts `Authorization: Bearer <token>`, which Swagger UI
+  uses (see [Exploring the API](#-exploring-the-api)).
 
 ## 🚀 Getting Started
 
@@ -187,6 +209,9 @@ yarn dev
 yarn workspace recipe-organizer-server dev
 yarn workspace recipe-organizer-client dev
 ```
+
+The client forwards `/api` requests to `http://localhost:7000/api` in
+development. To use another API, set `API_INTERNAL_URL` in `client/.env.local`.
 
 ### 3. Verify Setup
 
