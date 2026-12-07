@@ -10,9 +10,11 @@ afterAll(() => {
 });
 describe("requireAuth middleware", () => {
   const mockRequest = (
-    headers: Record<string, string | undefined>
+    headers: Record<string, string | undefined>,
+    cookies: Record<string, string> = {},
   ): Partial<Request> => ({
     headers,
+    cookies,
   });
 
   const mockResponse = (): Partial<Response> => {
@@ -85,6 +87,20 @@ describe("requireAuth middleware", () => {
     requireAuth(req as Request, res as Response, next);
 
     expect(jwt.verify).toHaveBeenCalledWith("validToken", expect.any(String));
+    expect(req.user).toEqual(mockDecoded);
+    expect(next).toHaveBeenCalled();
+  });
+  it("should call next with the token from the cookie when there is no header", () => {
+    const req = mockRequest({}, { token: "cookieToken" });
+    const res = mockResponse();
+    const next = mockNext;
+
+    const mockDecoded = { id: "123", email: "test@example.com" };
+    (jwt.verify as jest.Mock).mockReturnValue(mockDecoded);
+
+    requireAuth(req as Request, res as Response, next);
+
+    expect(jwt.verify).toHaveBeenCalledWith("cookieToken", expect.any(String));
     expect(req.user).toEqual(mockDecoded);
     expect(next).toHaveBeenCalled();
   });

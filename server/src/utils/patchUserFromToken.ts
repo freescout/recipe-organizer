@@ -1,10 +1,10 @@
 import { Request } from "express";
 import { verifyToken } from "./jwt";
+import { getTokenFromRequest } from "./authCookie";
 
 export const patchUserFromToken = async (req: Request) => {
-  const authHeader = req.headers.authorization;
-  if (authHeader?.startsWith("Bearer ")) {
-    const token = authHeader.split(" ")[1];
+  const token = getTokenFromRequest(req);
+  if (token) {
     const decoded = verifyToken(token);
     if (decoded) {
       (req as any).user = decoded;

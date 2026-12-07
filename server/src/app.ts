@@ -5,6 +5,7 @@ import authRoutes from "./routes/auth";
 import recipeRoutes from "./routes/recipe";
 import { setupSwagger } from "./swagger";
 import { isDbConnected } from "./db";
+import cookieParser from "cookie-parser";
 
 const app = express();
 
@@ -21,6 +22,10 @@ app.use(
 );
 
 app.use(express.json());
+
+app.use(express.json());
+// Fills req.cookies, so requireAuth can read the JWT cookie
+app.use(cookieParser());
 
 app.get("/api/health", (_req, res) => {
   const ok = isDbConnected();

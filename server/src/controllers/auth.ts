@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import User, { IUser } from "../models/User";
 import { generateToken } from "../utils/jwt";
+import { setAuthCookie } from "../utils/authCookie";
 
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -33,6 +34,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       id: savedUser._id.toString(),
       email: savedUser.email,
     });
+    setAuthCookie(res, token);
 
     res.status(201).json({
       message: "User registered successfully",
@@ -66,6 +68,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     }
 
     const token = generateToken({ id: user._id.toString(), email: user.email });
+    setAuthCookie(res, token);
     res.json({
       message: "Login successful",
       token,

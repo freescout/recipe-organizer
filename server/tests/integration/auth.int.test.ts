@@ -27,3 +27,35 @@ describe("POST /api/auth/login", () => {
       .expect(200);
   });
 });
+describe("auth cookie", () => {
+  it("login sets an httpOnly cookie that works on protected routes", async () => {
+    const email = `cookie-${Date.now()}@example.com`;
+    const password = "password123";
+
+    await request(app)
+      .post("/api/auth/register")
+      .send({ name: "Test", email, password })
+      .expect(201);
+
+    const loginRes = await request(app)
+      .post("/api/auth/login")
+      .send({ email, password })
+      .expect(200);
+
+    // The JWT cookie, with the attributes that protect it
+    const setCookie = ([] as string[]).concat(
+      loginRes.headers["set-cookie"] ?? [],
+    );
+    const authCookie = setCookie.find((c) => c.startsWith("token="));
+    expect(authCookie).toBeDefined();
+    expect(authCookie).toMatch(/HttpOnly/i);
+    expect(authCookie).toMatch(/SameSite=Lax/i);
+    expect(authCookie).toMatch(/Expires=/i);
+
+    // Send only the cookie (no Authorization header), like the browser app
+    await request(app)
+      .get("/api/recipes")
+      .set("Cookie", authCookie!.split(";")[0])
+      .expect(200);
+  });
+});

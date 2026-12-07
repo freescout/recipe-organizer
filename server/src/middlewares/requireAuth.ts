@@ -2,19 +2,19 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { AuthPayload } from "../types/express";
 import { getJwtSecret } from "../config/env";
+import { getTokenFromRequest } from "../utils/authCookie";
 
 export const requireAuth = (
   req: Request,
   res: Response,
   next: NextFunction,
 ): void => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ")) {
+  // Bearer header (Swagger, API clients) or httpOnly cookie (browser app)
+  const token = getTokenFromRequest(req);
+  if (!token) {
     res.status(401).json({ message: "Missing or invalid token" });
     return;
   }
-
-  const token = authHeader.split(" ")[1];
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as AuthPayload;
     req.user = decoded;
