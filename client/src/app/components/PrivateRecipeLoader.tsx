@@ -13,8 +13,9 @@ import RecipeDetailSkeleton from "./RecipeDetailSkeleton";
 type Status = "loading" | "found" | "not-found" | "error";
 
 // Used when the server couldn't show a recipe. The recipe may be private and
-// belong to the current user: the server page can't see their token
-// (it's in localStorage), but the browser can, so we try again from here.
+// belong to the current user: the server page calls the API from the Next
+// server, without the user's cookie, but the browser sends it, so we try
+// again from here.
 export default function PrivateRecipeLoader({
   id,
   slug,

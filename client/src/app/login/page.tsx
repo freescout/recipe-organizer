@@ -26,7 +26,7 @@ export default function LoginPage({ searchParams }: LoginPageProps) {
     setError(null);
     try {
       const data = await loginRequest(email, password);
-      login(data.token, data.user);
+      login(data.user);
       router.push("/");
     } catch (err) {
       // Use the server's message if there is one

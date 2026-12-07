@@ -7,14 +7,15 @@ import {
   useState,
   ReactNode,
 } from "react";
+import { logoutRequest } from "@/lib/api";
 
 type User = { id: string; name: string; email: string };
 
 type AuthContextValue = {
   user: User | null;
   ready: boolean;
-  login: (token: string, user: User) => void;
-  logout: () => void;
+  login: (user: User) => void;
+  logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -25,19 +26,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // On first load, read the user saved by the login page
   useEffect(() => {
+    // The JWT now lives in an httpOnly cookie: remove the token
+    // that older versions of the app stored here
+    localStorage.removeItem("token");
     const saved = localStorage.getItem("user");
     if (saved) setUser(JSON.parse(saved));
     setReady(true);
   }, []);
 
-  const login = (token: string, user: User) => {
-    localStorage.setItem("token", token);
+  // The server already set the auth cookie; we only keep who is logged in
+  // (name and email, nothing secret) so the header survives a page reload
+  const login = (user: User) => {
     localStorage.setItem("user", JSON.stringify(user));
     setUser(user); // header updates immediately
   };
 
-  const logout = () => {
-    localStorage.removeItem("token");
+  const logout = async () => {
+    try {
+      await logoutRequest();
+    } catch {
+      // Even if the request fails, log out on this side
+    }
     localStorage.removeItem("user");
     setUser(null);
   };
