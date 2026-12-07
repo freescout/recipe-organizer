@@ -24,6 +24,12 @@ export const setAuthCookie = (res: Response, token: string): void => {
   });
 };
 
+// Delete the cookie: the browser only removes it if the options
+// (path, sameSite, secure...) match the ones used to set it
+export const clearAuthCookie = (res: Response): void => {
+  res.clearCookie(AUTH_COOKIE, baseOptions());
+};
+
 // The token sent with a request: the Authorization header first
 // (Swagger UI, API clients), otherwise the cookie (the browser app)
 export const getTokenFromRequest = (req: Request): string | undefined => {

@@ -58,4 +58,16 @@ describe("auth cookie", () => {
       .set("Cookie", authCookie!.split(";")[0])
       .expect(200);
   });
+
+  it("logout clears the cookie", async () => {
+    const res = await request(app).post("/api/auth/logout").expect(204);
+
+    const setCookie = ([] as string[]).concat(res.headers["set-cookie"] ?? []);
+    const cleared = setCookie.find((c) => c.startsWith("token="));
+    // Empty value and an expiry date in the past: the browser deletes it
+    expect(cleared).toMatch(/^token=;/);
+    expect(cleared).toMatch(/Expires=Thu, 01 Jan 1970/i);
+    expect(cleared).toMatch(/HttpOnly/i);
+    expect(cleared).toMatch(/SameSite=Lax/i);
+  });
 });

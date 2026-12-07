@@ -54,6 +54,9 @@
  * /api/auth/login:
  *   post:
  *     summary: Log in a user and return a JWT token
+ *     description: >
+ *       Also sets the JWT in an httpOnly `token` cookie (used by the web app).
+ *       Use the `token` from the response body with **Authorize** in Swagger UI.
  *     tags:
  *       - Auth
  *     requestBody:
@@ -87,4 +90,20 @@
  *         description: Invalid input
  *       401:
  *         description: Invalid email or password
+ */
+
+/**
+ * @openapi
+ * /api/auth/logout:
+ *   post:
+ *     summary: Log out (clear the auth cookie)
+ *     description: >
+ *       Deletes the httpOnly `token` cookie. Doesn't need a valid token,
+ *       so an expired session can still log out.
+ *     tags:
+ *       - Auth
+ *     security: []
+ *     responses:
+ *       204:
+ *         description: Cookie cleared
  */

@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import User, { IUser } from "../models/User";
 import { generateToken } from "../utils/jwt";
-import { setAuthCookie } from "../utils/authCookie";
+import { clearAuthCookie, setAuthCookie } from "../utils/authCookie";
 
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -82,4 +82,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const err = error as Error;
     res.status(500).json({ message: "Server error", error: err.message });
   }
+};
+
+// No requireAuth: even with an expired token, logging out must clear the cookie
+export const logout = (_req: Request, res: Response): void => {
+  clearAuthCookie(res);
+  res.status(204).end();
 };
