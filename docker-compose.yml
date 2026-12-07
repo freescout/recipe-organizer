@@ -35,7 +35,6 @@ services:
     command: yarn dev
     environment:
       NODE_ENV: development
-      NEXT_PUBLIC_API_URL: http://localhost:7000/api
       API_INTERNAL_URL: http://server:7000/api
     depends_on:
       - server

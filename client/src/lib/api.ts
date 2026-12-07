@@ -1,21 +1,11 @@
-import { Recipe, RecipeInput } from "@/types";
 import axios from "axios";
-// Single source of truth for API URL
-const getApiUrl = () => {
-  // Server-side (Next.js server components, API routes)
-  if (typeof window === "undefined") {
-    return (
-      process.env.API_INTERNAL_URL ||
-      process.env.NEXT_PUBLIC_API_URL ||
-      "https://recipe-organizer.onrender.com/api"
-    );
-  }
-  // Client-side (browser)
-  return (
-    process.env.NEXT_PUBLIC_API_URL ||
-    "https://recipe-organizer.onrender.com/api"
-  );
-};
+import { API_INTERNAL_URL } from "./apiUrl";
+import { Recipe, RecipeInput } from "@/types";
+
+// Browser: our own domain (/api is forwarded by the rewrite in next.config.ts).
+// Next.js server: straight to the API (a relative URL doesn't work there).
+const getApiUrl = () =>
+  typeof window === "undefined" ? API_INTERNAL_URL : "/api";
 
 // Create axios instance
 export const api = axios.create({
