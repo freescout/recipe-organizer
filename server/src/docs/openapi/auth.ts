@@ -94,6 +94,7 @@
  *               email:
  *                 type: string
  *                 format: email
+ *                 example: alice@example.com
  *               password:
  *                 type: string
  *                 format: password
@@ -105,13 +106,37 @@
  *             schema:
  *               type: object
  *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Login successful
  *                 token:
  *                   type: string
  *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6...
- *       400:
- *         description: Invalid input
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       example: 64f27ea9e72abc1234567890
+ *                     email:
+ *                       type: string
+ *                       format: email
+ *                       example: alice@example.com
+ *                     name:
+ *                       type: string
+ *                       example: Alice
  *       401:
- *         description: Invalid email or password
+ *         description: Invalid email or password (same message for both, so the API doesn't reveal which emails exist)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Invalid email or password
+ *       500:
+ *         description: Server error (also returned for a missing field, as the body isn't validated yet)
  */
 
 /**
