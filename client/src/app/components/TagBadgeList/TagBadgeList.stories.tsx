@@ -1,18 +1,25 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import TagbadgeList from "./TagBadgeList";
+import TagBadgeList from "./TagBadgeList";
 
-const meta: Meta<typeof TagbadgeList> = {
+const meta: Meta<typeof TagBadgeList> = {
   title: "Components/TagBadgeList",
-  component: TagbadgeList,
+  component: TagBadgeList,
   tags: ["autodocs"],
 };
 
 export default meta;
-type Story = StoryObj<typeof TagbadgeList>;
+type Story = StoryObj<typeof TagBadgeList>;
 
 export const WithTags: Story = {
   args: {
     tags: ["vegan", "dinner", "quick"],
+  },
+};
+
+export const FirstThree: Story = {
+  args: {
+    tags: ["vegan", "dinner", "quick", "comfort", "baked"],
+    max: 3,
   },
 };
 

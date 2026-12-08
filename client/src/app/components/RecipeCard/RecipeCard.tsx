@@ -4,8 +4,8 @@ import FavoriteButton from "../FavoriteButton";
 import { Recipe } from "@/types";
 import { useState } from "react";
 import Link from "next/link";
-import { getTagStyle } from "@/lib/tagStyles";
 import { recipePath } from "@/lib/recipePath";
+import TagBadgeList from "../TagBadgeList";
 
 type RecipeCardProps = {
   recipe: Recipe;
@@ -61,18 +61,7 @@ export default function RecipeCard({
           cookTime={cookTime}
           servings={servings}
         />
-        {tags && tags.length > 0 && (
-          <div className="flex flex-wrap mt-3 gap-2">
-            {tags.slice(0, 3).map((tag) => (
-              <span
-                key={tag}
-                className={`text-xs font-medium px-2.5 py-1 rounded-full border ${getTagStyle(tag)}`}
-              >
-                #{tag}
-              </span>
-            ))}
-          </div>
-        )}
+        <TagBadgeList tags={tags} max={3} className="mt-3" />
       </div>
 
       {isFavorited !== undefined && (

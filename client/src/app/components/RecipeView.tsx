@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Recipe } from "@/types";
 import OwnerActions from "./OwnerActions";
+import TagBadgeList from "./TagBadgeList";
 
 // The recipe page content. It has no hooks and fetches nothing, so it can be
 // used by the server page (public recipes) and by a client component
@@ -21,6 +22,8 @@ export default function RecipeView({ recipe }: { recipe: Recipe }) {
       )}
 
       <OwnerActions recipe={recipe} />
+
+      <TagBadgeList tags={recipe.tags} className="justify-center mb-6" />
 
       {/* Info grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 text-center border-y py-4 mb-6">
