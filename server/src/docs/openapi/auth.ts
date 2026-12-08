@@ -3,6 +3,10 @@
  * /api/auth/register:
  *   post:
  *     summary: Register a new user
+ *     description: >
+ *       Creates the user and logs them in: also sets the JWT in an httpOnly
+ *       `token` cookie (used by the web app). Use the `token` from the
+ *       response body with **Authorize** in Swagger UI.
  *     tags:
  *       - Auth
  *     requestBody:
@@ -18,9 +22,11 @@
  *             properties:
  *               name:
  *                 type: string
+ *                 example: Alice
  *               email:
  *                 type: string
  *                 format: email
+ *                 example: alice@example.com
  *               password:
  *                 type: string
  *                 format: password
@@ -28,25 +34,41 @@
  *       201:
  *         description: User registered successfully
  *         content:
- *          application/json:
- *           schema:
- *            type: object
- *            properties:
- *             _id:
- *              type: string
- *              example: 64f27ea9e72abc1234567890
- *             name:
- *              type: string
- *              example: Alice
- *             email:
- *              type: string
- *              format: email
- *              example: alice@example.com
- *             token:
- *              type: string
- *              example: eyJhbGciOiJIUzI1NiIsInR5cCI6...
- *       400:
- *         description: Email already in use or invalid input
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: User registered successfully
+ *                 user:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: string
+ *                       example: 64f27ea9e72abc1234567890
+ *                     name:
+ *                       type: string
+ *                       example: Alice
+ *                     email:
+ *                       type: string
+ *                       format: email
+ *                       example: alice@example.com
+ *                 token:
+ *                   type: string
+ *                   example: eyJhbGciOiJIUzI1NiIsInR5cCI6...
+ *       409:
+ *         description: A user with this email already exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: User already exists
+ *       500:
+ *         description: Server error (also returned for a missing field, as the body isn't validated yet)
  */
 
 /**
