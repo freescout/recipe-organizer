@@ -38,10 +38,11 @@ api.interceptors.response.use(
 );
 
 // Get all public recipes
-export const getAllRecipes = async (ingredient?: string) => {
+export const getAllRecipes = async (ingredient?: string, tag?: string) => {
   try {
     const res = await api.get("/recipes/public", {
-      params: ingredient ? { ingredient } : undefined,
+      // axios leaves out undefined params: an empty filter isn't sent
+      params: { ingredient: ingredient || undefined, tag: tag || undefined },
     });
     return Array.isArray(res.data) ? res.data : [];
   } catch (err) {

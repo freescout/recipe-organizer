@@ -11,12 +11,14 @@ type RecipeGridProps = {
   source?: "public" | "mine" | "favorites";
   emptyMessage?: string;
   ingredient?: string;
+  tag?: string;
 };
 
 export default function RecipeGrid({
   source = "public",
   emptyMessage = "No recipes found",
   ingredient = "",
+  tag = "",
 }: RecipeGridProps) {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +42,7 @@ export default function RecipeGrid({
             ? await getMyRecipes(ingredient)
             : source === "favorites"
               ? await getFavoriteRecipes()
-              : await getAllRecipes(ingredient);
+              : await getAllRecipes(ingredient, tag);
         if (!cancelled) setRecipes(data);
       } catch (err) {
         console.error("Failed to fetch recipes", err);
@@ -57,7 +59,7 @@ export default function RecipeGrid({
     return () => {
       cancelled = true;
     };
-  }, [source, ingredient]);
+  }, [source, ingredient, tag]);
 
   // loads the favorites
   useEffect(() => {
