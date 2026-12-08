@@ -83,7 +83,7 @@ Root:
 - [x] "My recipes" page
 - [x] Readable recipe URLs (`/recipes/<slug>-<id>`)
 - [x] Search by ingredient (kept in the URL)
-- [ ] Search by tag in the UI
+- [x] Search by tag (click a tag on a recipe)
 - [x] Favorite recipes
 - [x] OpenAPI documentation (Swagger UI)
 
@@ -257,12 +257,12 @@ yarn workspace recipe-organizer-server test
 ### End-to-end tests (Playwright)
 
 The client has **Playwright** E2E tests in `client/tests-e2e/`. They drive a real
-Chromium browser through the app: register, login, logout, wrong password and
-duplicate email. Each test creates its own user (random `@test.local` email),
-so they work on an empty database.
+Chromium browser through the app: register, login, logout, wrong password,
+duplicate email and searching by tag. Each test creates its own user (random
+`@test.local` email) and data, so they work on an empty database.
 
-> ⚠️ The tests create real users. Run them only against a **local** database,
-> never against production.
+> ⚠️ The tests create real users and recipes. Run them only against a **local**
+> database, never against production.
 
 ```bash
 # One-time: download the browser
