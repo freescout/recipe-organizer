@@ -11,7 +11,7 @@
  *         schema:
  *           type: string
  *         required: false
- *         description: Only recipes with an ingredient containing this text (case-insensitive)
+ *         description: Only recipes with exactly this tag (case-insensitive)
  *       - in: query
  *         name: tag
  *         schema:

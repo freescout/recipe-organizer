@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import mongoose from "mongoose";
-import Recipe, { IRecipe } from "../models/Recipe";
+import Recipe from "../models/Recipe";
 import cloudinary from "../config/cloudinary";
 import { assertAuthenticated } from "../utils/assertAuthenticated";
 import {
@@ -15,7 +15,7 @@ import { assertNotNull } from "../utils/assert";
 import { pickEditableFields } from "../utils/recipeFields";
 import { isObjectId } from "../utils/isObjectId";
 import { ingredientFilter } from "../utils/ingredientFilter";
-import { FilterQuery } from "mongoose";
+import { tagFilter } from "../utils/tagFilter";
 
 // Create a new recipe
 export const createRecipe = async (
@@ -80,19 +80,11 @@ export const getPublicRecipes = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { tag } = req.query;
-
-    const query: FilterQuery<IRecipe> = {
+    const recipes = await Recipe.find({
       isPublic: true,
       ...ingredientFilter(req.query.ingredient),
-    };
-
-    // Same rule as ingredient: only a non-empty string is used
-    if (typeof tag === "string" && tag.trim() !== "") {
-      query.tags = tag.trim();
-    }
-
-    const recipes = await Recipe.find(query);
+      ...tagFilter(req.query.tag),
+    });
     res.status(200).json(recipes);
   } catch (error) {
     handleError(res, error, "fetching public recipes");

@@ -54,6 +54,7 @@ beforeAll(async () => {
     servings: 2,
     user: owner.id,
     isPublic: true,
+    tags: ["dinner", "Quick"],
     slug: "grilled-chicken",
   });
   publicRecipeId = (publicRecipe._id as mongoose.Types.ObjectId).toString();
@@ -67,6 +68,7 @@ beforeAll(async () => {
     servings: 4,
     user: owner.id,
     isPublic: false,
+    tags: ["dinner"],
     slug: "secret-lamb-curry",
   });
   privateRecipeId = (privateRecipe._id as mongoose.Types.ObjectId).toString();
@@ -160,6 +162,38 @@ describe("GET /api/recipes/public", () => {
       "/api/recipes/public?ingredient=a&ingredient=b",
     );
     expect(res.statusCode).toBe(200);
+  });
+
+  it("should filter by tag, case-insensitively", async () => {
+    const res = await request(app).get("/api/recipes/public?tag=QUICK");
+    expect(res.statusCode).toBe(200);
+    expect(res.body.map((r: any) => r.title)).toEqual(["Grilled Chicken"]);
+  });
+
+  it("should not return private recipes with the tag", async () => {
+    const res = await request(app).get("/api/recipes/public?tag=dinner");
+    expect(res.statusCode).toBe(200);
+    expect(
+      res.body.find((r: any) => r.title === "Secret Lamb Curry"),
+    ).toBeUndefined();
+  });
+
+  it("should match the whole tag, not part of it", async () => {
+    const res = await request(app).get("/api/recipes/public?tag=din");
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it("should combine tag and ingredient", async () => {
+    const match = await request(app).get(
+      "/api/recipes/public?tag=dinner&ingredient=garlic",
+    );
+    expect(match.body.map((r: any) => r.title)).toEqual(["Grilled Chicken"]);
+
+    const noMatch = await request(app).get(
+      "/api/recipes/public?tag=dinner&ingredient=carrot",
+    );
+    expect(noMatch.body).toEqual([]);
   });
 });
 
